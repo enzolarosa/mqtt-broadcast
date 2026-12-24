@@ -1,12 +1,10 @@
 import axios from 'axios';
 import type {
+  ConnectionsResponse,
   DashboardStats,
-  Broker,
   FailedJob,
+  FailedJobDetails,
   MessageLog,
-  Topic,
-  ThroughputData,
-  MetricsSummary,
 } from '@/types';
 
 // Get config from window (injected in blade template)
@@ -28,83 +26,51 @@ const api = axios.create({
   },
 });
 
+export interface Filters {
+  broker?: string;
+  topic?: string;
+  limit?: number;
+}
+
 export const dashboardApi = {
-  getStats: async (): Promise<DashboardStats> => {
-    const { data } = await api.get<{ data: DashboardStats }>('/stats');
-    return data.data;
+  getConnections: async (): Promise<ConnectionsResponse> =>
+    (await api.get<ConnectionsResponse>('/connections')).data,
+
+  getStats: async (): Promise<DashboardStats> =>
+    (await api.get<{ data: DashboardStats }>('/stats')).data.data,
+
+  getMessages: async (params: Filters): Promise<MessageLog[]> =>
+    (await api.get<{ data: MessageLog[] }>('/messages', { params })).data.data,
+
+  getFailedJobs: async (params: Filters): Promise<FailedJob[]> =>
+    (await api.get<{ data: FailedJob[] }>('/failed-jobs', { params })).data.data,
+
+  getFailedJob: async (id: string): Promise<FailedJobDetails> =>
+    (await api.get<{ data: FailedJobDetails }>(`/failed-jobs/${id}`)).data.data,
+
+  retryFailedJob: async (id: string): Promise<void> => {
+    await api.post(`/failed-jobs/${id}/retry`);
   },
 
-  getBrokers: async (): Promise<Broker[]> => {
-    const { data } = await api.get<{ data: Broker[] }>('/brokers');
-    return data.data;
-  },
-
-  getBroker: async (id: number): Promise<Broker> => {
-    const { data } = await api.get<{ data: Broker }>(`/brokers/${id}`);
-    return data.data;
-  },
-
-  getMessages: async (params?: {
-    broker?: string;
-    topic?: string;
-    limit?: number;
-  }): Promise<MessageLog[]> => {
-    const { data } = await api.get<{ data: MessageLog[] }>('/messages', {
-      params,
-    });
-    return data.data;
-  },
-
-  getMessage: async (id: number): Promise<MessageLog> => {
-    const { data } = await api.get<{ data: MessageLog }>(`/messages/${id}`);
-    return data.data;
-  },
-
-  getTopics: async (): Promise<Topic[]> => {
-    const { data } = await api.get<{ data: Topic[] }>('/topics');
-    return data.data;
-  },
-
-  getThroughput: async (period: 'hour' | 'day' | 'week' = 'hour'): Promise<ThroughputData[]> => {
-    const { data } = await api.get<{ data: ThroughputData[] }>(
-      '/metrics/throughput',
-      { params: { period } }
-    );
-    return data.data;
-  },
-
-  getMetricsSummary: async (): Promise<MetricsSummary | null> => {
-    const { data } = await api.get<{ data: MetricsSummary | null }>(
-      '/metrics/summary'
-    );
-    return data.data;
-  },
-
-  getFailedJobs: async (params?: {
-    broker?: string;
-    topic?: string;
-    limit?: number;
-  }): Promise<FailedJob[]> => {
-    const { data } = await api.get<{ data: FailedJob[] }>('/failed-jobs', { params });
-    return data.data;
-  },
-
-  retryFailedJob: async (id: string): Promise<FailedJob> => {
-    const { data } = await api.post<{ data: FailedJob }>(`/failed-jobs/${id}/retry`);
-    return data.data;
-  },
-
-  retryAllFailedJobs: async (): Promise<{ retried: number }> => {
-    const { data } = await api.post<{ data: { retried: number } }>('/failed-jobs/retry-all');
-    return data.data;
-  },
+  retryAllFailedJobs: async (broker?: string): Promise<number> =>
+    (await api.post<{ data: { retried: number } }>('/failed-jobs/retry-all', { broker })).data.data.retried,
 
   deleteFailedJob: async (id: string): Promise<void> => {
     await api.delete(`/failed-jobs/${id}`);
   },
 
-  flushFailedJobs: async (): Promise<{ flushed: number }> => {
-    const { data } = await api.delete<{ data: { flushed: number } }>('/failed-jobs');
-    return data.data;
-  },
+  deleteAllFailedJobs: async (broker?: string): Promise<number> =>
+    (await api.delete<{ data: { flushed: number } }>('/failed-jobs', { params: { broker } })).data.data.flushed,
 };
+
+/** What went wrong and what to do about it. */
+export function describeError(error: unknown): string {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+
+  if (status === 419) return 'Your session has expired. Reload the page and try again.';
+  if (status === 403) return 'You no longer have access to this dashboard. Sign in again.';
+  if (status === 404) return 'It no longer exists. It was probably delivered or deleted already.';
+  if (status) return `The server answered with error ${status}. Check the Laravel log.`;
+
+  return 'The server cannot be reached.';
+}

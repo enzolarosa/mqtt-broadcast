@@ -1,59 +1,123 @@
+@font-face { font-family: 'Barlow'; font-weight: 400; font-display: swap; src: url('../fonts/barlow-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('../fonts/barlow-600-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-display: swap; src: url('../fonts/barlow-700-latin.woff2') format('woff2'); }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    color-scheme: light;
+    --ground: #f4f7f5;
+    --raised: #e6ede9;
+    --ink: #12372a;
+    --muted: #47604f;
+    --rule: #c9d6cf;
+    --control: #6f8a7c;
+    --bar: #12372a;
+    --trouble: #b80d25;
+    --line-0: #12372a;
+    --line-1: #2464a8;
+    --line-2: #6a4a9e;
+    --line-3: #85560a;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    color-scheme: dark;
+    --ground: #0d1713;
+    --raised: #182821;
+    --ink: #e1ebe6;
+    --muted: #9db3a8;
+    --rule: #25382f;
+    --control: #6c8579;
+    --bar: #12372a;
+    --trouble: #ff8f8c;
+    --line-0: #7fcba6;
+    --line-1: #86b6ea;
+    --line-2: #bda6ee;
+    --line-3: #ddb15e;
+  }
+
+  * {
+    border-color: var(--rule);
+    scrollbar-color: var(--control) transparent;
+  }
+
+  body {
+    @apply bg-ground font-sans text-ink;
+    font-size: 1rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    accent-color: var(--ink);
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
+@layer components {
+  .button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded border border-control px-4 font-semibold transition-colors hover:bg-raised disabled:cursor-default disabled:border-rule disabled:text-muted disabled:hover:bg-transparent sm:min-h-9 sm:px-3;
   }
-  body {
-    @apply bg-background text-foreground;
+
+  .button-primary {
+    @apply border-ink bg-ink text-ground hover:bg-ink hover:opacity-90;
+    outline-color: var(--ink);
+  }
+
+  .button-danger {
+    @apply border-trouble text-trouble;
+  }
+
+  .field {
+    @apply min-h-11 rounded border border-control bg-ground px-3 text-ink placeholder:text-muted sm:min-h-9;
+  }
+
+  .text-link {
+    @apply underline decoration-1 underline-offset-4 hover:decoration-2;
+  }
+
+  .tap {
+    @apply inline-flex min-h-11 items-center lg:min-h-0;
+  }
+
+  /* One column grid for every lane keeps the time axis aligned */
+  .lane {
+    @apply grid gap-x-6 md:grid-cols-[9.5rem_minmax(0,1fr)] lg:grid-cols-[9.5rem_minmax(0,1fr)_17rem];
+  }
+
+  .payload {
+    @apply overflow-x-auto whitespace-pre-wrap rounded bg-raised p-3 font-mono text-sm;
+    overflow-wrap: anywhere;
+  }
+
+  .skeleton {
+    @apply rounded bg-raised;
+  }
+}
+
+/* Tablets are wide but still used with a finger */
+@media (pointer: coarse) {
+  .button, .field, .tap {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }

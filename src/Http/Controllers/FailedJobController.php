@@ -6,6 +6,7 @@ namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
 use enzolarosa\MqttBroadcast\Jobs\MqttMessageJob;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -80,13 +81,13 @@ class FailedJobController extends Controller
     }
 
     /**
-     * Retry all failed jobs that are not already waiting for a retry.
+     * Retry all failed jobs that are not already waiting for a retry, optionally of one broker.
      */
-    public function retryAll(): JsonResponse
+    public function retryAll(Request $request): JsonResponse
     {
         $retried = 0;
 
-        FailedMqttJob::whereNull('retried_at')->lazyById()->each(function (FailedMqttJob $job) use (&$retried) {
+        $this->ofBroker($request)->whereNull('retried_at')->lazyById()->each(function (FailedMqttJob $job) use (&$retried) {
             $this->dispatchRetry($job);
             $retried++;
         });
@@ -107,16 +108,22 @@ class FailedJobController extends Controller
     }
 
     /**
-     * Delete all failed jobs (flush the DLQ).
+     * Delete all failed jobs, optionally of one broker.
      */
-    public function flush(): JsonResponse
+    public function flush(Request $request): JsonResponse
     {
-        $count = FailedMqttJob::count();
-        FailedMqttJob::truncate();
-
         return response()->json([
-            'data' => ['flushed' => $count],
+            'data' => ['flushed' => $this->ofBroker($request)->delete()],
         ]);
+    }
+
+    /**
+     * @return Builder<FailedMqttJob>
+     */
+    protected function ofBroker(Request $request): Builder
+    {
+        return FailedMqttJob::query()
+            ->when($request->input('broker'), fn (Builder $query, string $broker) => $query->where('broker', $broker));
     }
 
     /**

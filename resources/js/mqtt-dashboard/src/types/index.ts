@@ -1,67 +1,52 @@
-export interface DashboardStats {
-  status: 'running' | 'stopped';
-  brokers: {
-    total: number;
-    active: number;
-    stale: number;
-  };
-  messages: {
-    per_minute: number;
-    last_hour: number;
-    last_24h: number;
-    logging_enabled: boolean;
-  };
-  queue: {
-    pending: number;
-    name: string;
-  };
-  memory: {
-    current_mb: number;
-    threshold_mb: number;
-    usage_percent: number;
-  };
-  failed_jobs: {
-    total: number;
-    pending_retry: number;
-  };
-  uptime_seconds: number;
+export type ConnectionState =
+  | 'running'
+  | 'paused'
+  | 'starting'
+  | 'late'
+  | 'stopped'
+  | 'not_started'
+  | 'publish_only';
+
+export interface Supervisor {
+  name: string;
+  pid: number;
+  state: ConnectionState;
+  started_at: string | null;
+  last_heartbeat_at: string | null;
 }
 
-export interface Broker {
-  id: number;
+export interface Connection {
   name: string;
-  connection: string;
-  pid: number;
-  status: 'active' | 'stale';
-  connection_status: 'connected' | 'idle' | 'reconnecting' | 'disconnected';
-  working: boolean;
-  started_at: string;
-  last_heartbeat_at: string;
+  host: string | null;
+  port: number | null;
+  tls: boolean;
+  state: ConnectionState;
+  supervisors: Supervisor[];
   last_message_at: string | null;
-  uptime_seconds: number;
-  uptime_human: string;
-  messages_24h: number;
+  messages_last_minute: number | null;
+  /** The last 60 complete minutes, or null when message logging is off */
+  messages_per_minute: number[] | null;
+  failed: number;
+  retrying: number;
+}
+
+export interface ConnectionsResponse {
+  data: Connection[];
+  meta: { logging_enabled: boolean; start: string; now: string };
+}
+
+export interface DashboardStats {
+  queue: { pending: number; name: string };
+  memory: { current_mb: number; threshold_mb: number };
 }
 
 export interface MessageLog {
   id: number;
   broker: string;
   topic: string;
-  message: string;
-  message_preview: string;
+  message: string | null;
+  message_preview: string | null;
   created_at: string;
-  created_at_human: string;
-}
-
-export interface Topic {
-  topic: string;
-  count: number;
-}
-
-export interface ThroughputData {
-  time: string;
-  timestamp: string;
-  count: number;
 }
 
 export interface FailedJob {
@@ -73,26 +58,11 @@ export interface FailedJob {
   qos: number;
   retain: boolean;
   failed_at: string;
-  failed_at_human: string;
   retried_at: string | null;
   retry_count: number;
 }
 
-export interface MetricsSummary {
-  last_hour: {
-    total: number;
-    per_minute: number;
-  };
-  last_24h: {
-    total: number;
-    per_hour: number;
-  };
-  last_7days: {
-    total: number;
-    per_day: number;
-  };
-  peak_minute: {
-    time: string;
-    count: number;
-  };
+export interface FailedJobDetails extends FailedJob {
+  exception: string;
+  message: unknown;
 }

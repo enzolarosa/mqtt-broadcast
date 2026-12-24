@@ -30,12 +30,11 @@ MQTT Broadcast includes a **beautiful real-time monitoring dashboard** built wit
 **Access:** `http://your-app.test/mqtt-broadcast`
 
 **Features:**
-- 📈 **Live Throughput Charts** - Message rate over time (minute/hour/day views)
-- 🖥️ **Broker Status** - Real-time connection monitoring (connected/idle/reconnecting/disconnected)
-- 📝 **Message Log** - Recent messages with topic filtering and search
-- 💾 **Memory Usage** - Supervisor memory consumption with alerts
-- ⚡ **Queue Metrics** - Pending jobs monitoring
-- 🌓 **Dark Mode** - Automatic theme switching
+- 🖥️ **Connections** - The last hour of every connection on one time axis, and when it stopped
+- 📝 **Messages** - Received messages, filtered by connection and topic (needs `MQTT_LOG_ENABLE=true`)
+- ⚠️ **Failed Messages** - Retry or delete messages that could not be published
+- 💾 **Memory and Queue** - Supervisor memory and pending jobs
+- 📱 **Phones and Dark Mode** - Every action works on a small screen, in both themes
 
 ### Dashboard Authentication
 

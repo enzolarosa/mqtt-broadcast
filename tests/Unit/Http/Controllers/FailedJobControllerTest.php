@@ -38,6 +38,18 @@ test('retry keeps the failed job until the message is delivered', function () {
     Queue::assertPushed(fn (MqttMessageJob $job) => $this->getProtectedProperty($job, 'failedJobId') === $failed->external_id);
 });
 
+test('retry all and delete all can be limited to one broker', function () {
+    FailedMqttJob::query()->update(['retried_at' => null]);
+    FailedMqttJob::firstWhere('topic', 'waiting')->update(['broker' => 'backup']);
+
+    $this->post('/mqtt-broadcast/api/failed-jobs/retry-all', ['broker' => 'backup'])
+        ->assertJsonPath('data.retried', 1);
+    $this->delete('/mqtt-broadcast/api/failed-jobs?broker=backup')
+        ->assertJsonPath('data.flushed', 1);
+
+    expect(FailedMqttJob::pluck('broker')->all())->toBe(['default']);
+});
+
 test('retry all skips the jobs that are already waiting for a retry', function () {
     $this->post('/mqtt-broadcast/api/failed-jobs/retry-all')
         ->assertOk()

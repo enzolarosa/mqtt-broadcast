@@ -25,7 +25,7 @@ The DLQ is implemented as a database-backed queue with a REST API layer and Reac
 1. `MqttMessageJob::handle()` attempts to publish a message to the MQTT broker.
 2. If the job fails (exhausts retries or is explicitly failed via `$this->fail()`), Laravel calls `MqttMessageJob::failed(\Throwable $exception)`.
 3. `failed()` creates a `FailedMqttJob` record (or updates the existing one, if the job was a retry) with the original payload, broker context, and stringified exception.
-4. The job is now visible in the dashboard's "Failed Jobs" tab and via the REST API.
+4. The job is now visible in the dashboard's "Failed" tab and via the REST API.
 
 ### Failure Triggers
 
@@ -67,7 +67,7 @@ flowchart TD
     J --> A
     B -->|Was a retry| K
     I -->|Delete| K[Record removed]
-    I -->|Flush All| L[Table truncated]
+    I -->|Flush All| L[Records deleted]
     E -->|Back to Queue| A
 ```
 
@@ -84,13 +84,13 @@ flowchart TD
 | `src/Http/Controllers/FailedJobController.php` | `index()` | Lists failed jobs, filterable by `broker` and `topic`, paginated by `limit` (max 100) |
 | `src/Http/Controllers/FailedJobController.php` | `show(string $id)` | Returns full job detail including complete `exception` and `message` |
 | `src/Http/Controllers/FailedJobController.php` | `retry(string $id)` | Sets `retried_at`, increments `retry_count`, dispatches a new `MqttMessageJob` |
-| `src/Http/Controllers/FailedJobController.php` | `retryAll()` | Retries every job that has no retry in the queue, read in chunks |
+| `src/Http/Controllers/FailedJobController.php` | `retryAll()` | Retries every job that has no retry in the queue, read in chunks. Accepts an optional `broker` |
 | `src/Http/Controllers/FailedJobController.php` | `destroy(string $id)` | Deletes single failed job |
-| `src/Http/Controllers/FailedJobController.php` | `flush()` | Truncates entire `mqtt_failed_jobs` table |
+| `src/Http/Controllers/FailedJobController.php` | `flush()` | Deletes all failed jobs, or those of an optional `broker` |
 | `src/Http/Controllers/FailedJobController.php` | `formatJob()` | Formats job for API response: 100-char message preview (byte-length truncation), first-line exception preview |
 | `src/Http/Controllers/DashboardStatsController.php` | `index()` | Includes `failed_jobs.total` and `failed_jobs.pending_retry` in dashboard stats |
-| `resources/js/mqtt-dashboard/src/components/FailedJobs.tsx` | `FailedJobs` | React component: job list, retry/delete per-job, bulk retry/flush, loading states |
-| `resources/js/mqtt-dashboard/src/lib/api.ts` | `dashboardApi.*` | API client methods: `getFailedJobs`, `retryFailedJob`, `retryAllFailedJobs`, `deleteFailedJob`, `flushFailedJobs` |
+| `resources/js/mqtt-dashboard/src/components/FailedMessages.tsx` | `FailedMessages` | List of failed messages, retry and delete of one message or of a connection |
+| `resources/js/mqtt-dashboard/src/lib/api.ts` | `dashboardApi.*` | API client methods: `getFailedJobs`, `retryFailedJob`, `retryAllFailedJobs`, `deleteFailedJob`, `deleteAllFailedJobs` |
 | `resources/js/mqtt-dashboard/src/types/index.ts` | `FailedJob` | TypeScript interface: `id`, `broker`, `topic`, `message_preview`, `exception_preview`, `qos`, `retain`, `failed_at`, `failed_at_human`, `retried_at`, `retry_count` |
 | `resources/js/mqtt-dashboard/src/hooks/useDashboard.ts` | `useFailedJobs()` | Polling hook; accepts optional `broker`, `topic`, `limit` params; wraps `dashboardApi.getFailedJobs` |
 | `database/migrations/2025_03_27_000000_create_mqtt_failed_jobs_table.php` | Migration | Creates `mqtt_failed_jobs` table with configurable connection |
@@ -148,15 +148,15 @@ All routes are prefixed with the configured dashboard path (default: `/mqtt-broa
 | `GET` | `/failed-jobs` | `index` | List failed jobs (filterable: `broker`, `topic`, `limit`) |
 | `GET` | `/failed-jobs/{id}` | `show` | Get full job detail by `external_id` |
 | `POST` | `/failed-jobs/{id}/retry` | `retry` | Retry single job |
-| `POST` | `/failed-jobs/retry-all` | `retryAll` | Retry all eligible jobs |
+| `POST` | `/failed-jobs/retry-all` | `retryAll` | Retry all eligible jobs, optionally of one `broker` |
 | `DELETE` | `/failed-jobs/{id}` | `destroy` | Delete single job |
-| `DELETE` | `/failed-jobs` | `flush` | Delete all failed jobs |
+| `DELETE` | `/failed-jobs` | `flush` | Delete all failed jobs, optionally of one `broker` |
 
 ## Error Handling
 
 - **Job failure capture is best-effort** — if `FailedMqttJob::create()` itself fails (e.g., database is down), the failure is lost. This is acceptable because the original exception is still logged by Laravel's standard failed job handling.
 - **Retry dispatches a fresh job** — the retried job goes through the full `MqttMessageJob` lifecycle including rate limiting. If the underlying issue persists, the retry will also fail and update the `FailedMqttJob` record.
-- **`flush()` uses `TRUNCATE`** — this is a destructive operation that cannot be undone. The dashboard UI shows a confirmation dialog before executing.
+- **`flush()` cannot be undone** — the dashboard asks for confirmation first, with the number of messages and the connections.
 - **`retryAll()` has no transaction** — each retry is independent. If one fails mid-batch, previously dispatched retries still proceed.
 
 ```mermaid
@@ -253,16 +253,6 @@ The response contains **both** `message_preview` (100-char truncated) and `messa
 
 `destroy()` returns `response()->json(status: 204)`. HTTP 204 No Content should conventionally have no body. Some HTTP clients (notably older Axios versions) may throw on 204 responses with a body. The dashboard's `deleteFailedJob()` API method does not read the response body — it uses `await api.delete(...)` without destructuring.
 
-### `flush()` Race Condition
-
-`flush()` reads the count before truncating:
-
-```php
-$count = FailedMqttJob::count();  // Step 1: read count
-FailedMqttJob::truncate();        // Step 2: truncate
-```
-
-There is no transaction wrapping these two operations. If a new `FailedMqttJob` is created between the `count()` and `truncate()` calls, it will be deleted but not counted in the response. This is a minor cosmetic issue — the returned `flushed` count may be lower than the actual number of deleted records.
 
 ### `pending_retry` Semantics in Dashboard Stats
 
@@ -321,53 +311,6 @@ if (strlen($preview) > 100) {
 ```
 
 For ASCII-only messages this is fine. For multibyte UTF-8 content (e.g., `{"name":"München"}`), `substr()` could cut in the middle of a multibyte character sequence, producing an invalid UTF-8 string. The JSON encoding in `json_encode($message, JSON_UNESCAPED_SLASHES)` does not use `JSON_UNESCAPED_UNICODE`, so non-ASCII characters are escaped to `\uXXXX` sequences (which are ASCII-safe). However, if the stored message was already a pre-encoded string containing raw UTF-8, the truncation could produce invalid output.
-
-### Frontend Error Handling Asymmetry
-
-The `FailedJobs` React component handles errors differently per action:
-
-| Action | Error Handling | UI Effect on Failure |
-|---|---|---|
-| `handleRetry()` | `try/finally` — no catch | Exception propagates silently; `retrying` set is cleaned up; `refetch()` still called |
-| `handleDelete()` | No try/catch at all | Exception propagates unhandled; `refetch()` never called |
-| `handleRetryAll()` | `try/finally` — no catch | Exception propagates silently; `bulkLoading` reset to false; `refetch()` still called |
-| `handleFlush()` | `try/finally` — no catch | Exception propagates silently; `bulkLoading` reset to false; `refetch()` still called |
-
-If `deleteFailedJob()` throws (e.g., network error, 404 for already-deleted job), the UI will not update because `refetch()` is unreachable. The other handlers at least clean up their loading state via `finally` blocks.
-
-### Frontend Auto-Refresh
-
-The `useFailedJobs` hook uses `usePolling` with `window.mqttBroadcast.refreshInterval` (configurable, default typically 5 seconds). This means the failed jobs list auto-refreshes in the background. However, after explicit user actions (retry, delete, flush), `refetch?.()` is called to immediately update the list rather than waiting for the next poll cycle.
-
-The `FailedJobs` component tracks per-job retry loading state via a `Set<string>` (`retrying`), and bulk operation loading via a single `bulkLoading` boolean. During bulk operations, both "Retry All" and "Flush All" buttons are disabled to prevent concurrent bulk actions.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Loading: Component mounts
-    Loading --> Empty: 0 jobs returned
-    Loading --> Populated: jobs returned
-    Loading --> Error: API failure
-
-    Populated --> Populated: Poll refresh
-    Populated --> RetryingSingle: Click Retry on job
-    RetryingSingle --> Populated: refetch()
-
-    Populated --> BulkRetrying: Click Retry All
-    BulkRetrying --> Populated: refetch()
-
-    Populated --> BulkFlushing: Click Flush All + confirm
-    BulkFlushing --> Empty: refetch() (0 jobs)
-    BulkFlushing --> Populated: refetch() (new jobs added)
-
-    Populated --> DeletingSingle: Click Delete on job
-    DeletingSingle --> Populated: refetch()
-    DeletingSingle --> Empty: refetch() (0 jobs)
-
-    Empty --> Populated: Poll refresh (new failure arrives)
-    Error --> Loading: Poll refresh
-end
-```
 
 ### `FailedMqttJob` Model Runtime Config Resolution
 

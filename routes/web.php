@@ -27,6 +27,10 @@ Route::prefix('api')->group(function () {
     Route::get('/stats', [enzolarosa\MqttBroadcast\Http\Controllers\DashboardStatsController::class, 'index'])
         ->name('mqtt-broadcast.stats');
 
+    // Connections with their supervisors, messages and failures
+    Route::get('/connections', [enzolarosa\MqttBroadcast\Http\Controllers\ConnectionController::class, 'index'])
+        ->name('mqtt-broadcast.connections.index');
+
     // Brokers management
     Route::get('/brokers', [enzolarosa\MqttBroadcast\Http\Controllers\BrokerController::class, 'index'])
         ->name('mqtt-broadcast.brokers.index');

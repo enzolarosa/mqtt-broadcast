@@ -23,6 +23,10 @@ Accepting them lets anyone on the network path intercept the connection.
 
 `php artisan mqtt-broadcast` now refuses to start while another one is running on the same machine for the same application. To run several connections, list them under one environment.
 
+#### Publish the dashboard assets again
+
+The dashboard was rewritten and uses the new `/api/connections` endpoint. Run `php artisan vendor:publish --tag=mqtt-broadcast-assets --force`, then reload the page without the browser cache.
+
 #### Let the queue finish before you deploy
 
 `MqttMessageReceived` is stored in the queue in a new format, so that binary messages survive. Stop `mqtt-broadcast`, let the workers process the queued listeners, then deploy and restart both.

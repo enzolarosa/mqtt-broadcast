@@ -285,6 +285,36 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
 			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/ConnectionController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/ConnectionController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$pid\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/ConnectionController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$started_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/ConnectionController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$working\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/ConnectionController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
+			identifier: property.notFound
 			count: 1
 			path: src/Http/Controllers/DashboardStatsController.php
 

@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T14:48:39Z",
+  "title": "Design System: MQTT Broadcast",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Graph Paper",
+        "canonical": "#f4f7f5",
+        "tonalRamp": [
+          "oklch(15% 0.002 157)",
+          "oklch(27% 0.004 157)",
+          "oklch(38% 0.004 157)",
+          "oklch(50% 0.004 157)",
+          "oklch(61% 0.004 157)",
+          "oklch(73% 0.003 157)",
+          "oklch(84% 0.002 157)",
+          "oklch(95% 0.001 157)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Pressed Paper",
+        "canonical": "#e6ede9",
+        "tonalRamp": [
+          "oklch(15% 0.005 161)",
+          "oklch(27% 0.008 161)",
+          "oklch(38% 0.009 161)",
+          "oklch(50% 0.009 161)",
+          "oklch(61% 0.009 161)",
+          "oklch(73% 0.007 161)",
+          "oklch(84% 0.005 161)",
+          "oklch(95% 0.002 161)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Railway Green",
+        "canonical": "#12372a",
+        "tonalRamp": [
+          "oklch(15% 0.029 167)",
+          "oklch(27% 0.041 167)",
+          "oklch(38% 0.049 167)",
+          "oklch(50% 0.049 167)",
+          "oklch(61% 0.049 167)",
+          "oklch(73% 0.039 167)",
+          "oklch(84% 0.024 167)",
+          "oklch(95% 0.012 167)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#47604f",
+        "tonalRamp": [
+          "oklch(15% 0.024 155)",
+          "oklch(27% 0.035 155)",
+          "oklch(38% 0.041 155)",
+          "oklch(50% 0.041 155)",
+          "oklch(61% 0.041 155)",
+          "oklch(73% 0.033 155)",
+          "oklch(84% 0.020 155)",
+          "oklch(95% 0.010 155)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Minute Rule",
+        "canonical": "#c9d6cf",
+        "tonalRamp": [
+          "oklch(15% 0.010 163)",
+          "oklch(27% 0.014 163)",
+          "oklch(38% 0.017 163)",
+          "oklch(50% 0.017 163)",
+          "oklch(61% 0.017 163)",
+          "oklch(73% 0.014 163)",
+          "oklch(84% 0.008 163)",
+          "oklch(95% 0.004 163)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#6f8a7c",
+        "tonalRamp": [
+          "oklch(15% 0.022 163)",
+          "oklch(27% 0.032 163)",
+          "oklch(38% 0.037 163)",
+          "oklch(50% 0.037 163)",
+          "oklch(61% 0.037 163)",
+          "oklch(73% 0.030 163)",
+          "oklch(84% 0.019 163)",
+          "oklch(95% 0.009 163)"
+        ]
+      },
+      "bar": {
+        "role": "primary",
+        "displayName": "Railway Green Header",
+        "canonical": "#12372a",
+        "tonalRamp": [
+          "oklch(15% 0.029 167)",
+          "oklch(27% 0.041 167)",
+          "oklch(38% 0.049 167)",
+          "oklch(50% 0.049 167)",
+          "oklch(61% 0.049 167)",
+          "oklch(73% 0.039 167)",
+          "oklch(84% 0.024 167)",
+          "oklch(95% 0.012 167)"
+        ]
+      },
+      "on-bar": {
+        "role": "neutral",
+        "displayName": "Header Text",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(27% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(50% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(73% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "trouble": {
+        "role": "tertiary",
+        "displayName": "Signal Red",
+        "canonical": "#b80d25",
+        "tonalRamp": [
+          "oklch(15% 0.117 24)",
+          "oklch(27% 0.166 24)",
+          "oklch(38% 0.195 24)",
+          "oklch(50% 0.195 24)",
+          "oklch(61% 0.195 24)",
+          "oklch(73% 0.156 24)",
+          "oklch(84% 0.098 24)",
+          "oklch(95% 0.049 24)"
+        ]
+      },
+      "line-0": {
+        "role": "secondary",
+        "displayName": "Green Line",
+        "canonical": "#12372a",
+        "tonalRamp": [
+          "oklch(15% 0.029 167)",
+          "oklch(27% 0.041 167)",
+          "oklch(38% 0.049 167)",
+          "oklch(50% 0.049 167)",
+          "oklch(61% 0.049 167)",
+          "oklch(73% 0.039 167)",
+          "oklch(84% 0.024 167)",
+          "oklch(95% 0.012 167)"
+        ]
+      },
+      "line-1": {
+        "role": "secondary",
+        "displayName": "Blue Line",
+        "canonical": "#2464a8",
+        "tonalRamp": [
+          "oklch(15% 0.076 253)",
+          "oklch(27% 0.107 253)",
+          "oklch(38% 0.126 253)",
+          "oklch(50% 0.126 253)",
+          "oklch(61% 0.126 253)",
+          "oklch(73% 0.101 253)",
+          "oklch(84% 0.063 253)",
+          "oklch(95% 0.032 253)"
+        ]
+      },
+      "line-2": {
+        "role": "secondary",
+        "displayName": "Violet Line",
+        "canonical": "#6a4a9e",
+        "tonalRamp": [
+          "oklch(15% 0.079 299)",
+          "oklch(27% 0.112 299)",
+          "oklch(38% 0.132 299)",
+          "oklch(50% 0.132 299)",
+          "oklch(61% 0.132 299)",
+          "oklch(73% 0.106 299)",
+          "oklch(84% 0.066 299)",
+          "oklch(95% 0.033 299)"
+        ]
+      },
+      "line-3": {
+        "role": "secondary",
+        "displayName": "Ochre Line",
+        "canonical": "#85560a",
+        "tonalRamp": [
+          "oklch(15% 0.061 71)",
+          "oklch(27% 0.087 71)",
+          "oklch(38% 0.102 71)",
+          "oklch(50% 0.102 71)",
+          "oklch(61% 0.102 71)",
+          "oklch(73% 0.082 71)",
+          "oklch(84% 0.051 71)",
+          "oklch(95% 0.026 71)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Graph Paper (dark)",
+        "canonical": "#0d1713",
+        "tonalRamp": [
+          "oklch(15% 0.010 168)",
+          "oklch(27% 0.014 168)",
+          "oklch(38% 0.017 168)",
+          "oklch(50% 0.017 168)",
+          "oklch(61% 0.017 168)",
+          "oklch(73% 0.013 168)",
+          "oklch(84% 0.008 168)",
+          "oklch(95% 0.004 168)"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Pressed Paper (dark)",
+        "canonical": "#182821",
+        "tonalRamp": [
+          "oklch(15% 0.015 165)",
+          "oklch(27% 0.022 165)",
+          "oklch(38% 0.025 165)",
+          "oklch(50% 0.025 165)",
+          "oklch(61% 0.025 165)",
+          "oklch(73% 0.020 165)",
+          "oklch(84% 0.013 165)",
+          "oklch(95% 0.006 165)"
+        ]
+      },
+      "ink-dark": {
+        "role": "primary",
+        "displayName": "Railway Green (dark)",
+        "canonical": "#e1ebe6",
+        "tonalRamp": [
+          "oklch(15% 0.008 165)",
+          "oklch(27% 0.011 165)",
+          "oklch(38% 0.013 165)",
+          "oklch(50% 0.013 165)",
+          "oklch(61% 0.013 165)",
+          "oklch(73% 0.010 165)",
+          "oklch(84% 0.006 165)",
+          "oklch(95% 0.003 165)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Faded Ink (dark)",
+        "canonical": "#9db3a8",
+        "tonalRamp": [
+          "oklch(15% 0.017 164)",
+          "oklch(27% 0.025 164)",
+          "oklch(38% 0.029 164)",
+          "oklch(50% 0.029 164)",
+          "oklch(61% 0.029 164)",
+          "oklch(73% 0.023 164)",
+          "oklch(84% 0.014 164)",
+          "oklch(95% 0.007 164)"
+        ]
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Minute Rule (dark)",
+        "canonical": "#25382f",
+        "tonalRamp": [
+          "oklch(15% 0.018 164)",
+          "oklch(27% 0.025 164)",
+          "oklch(38% 0.029 164)",
+          "oklch(50% 0.029 164)",
+          "oklch(61% 0.029 164)",
+          "oklch(73% 0.024 164)",
+          "oklch(84% 0.015 164)",
+          "oklch(95% 0.007 164)"
+        ]
+      },
+      "control-dark": {
+        "role": "neutral",
+        "displayName": "Control Edge (dark)",
+        "canonical": "#6c8579",
+        "tonalRamp": [
+          "oklch(15% 0.020 165)",
+          "oklch(27% 0.029 165)",
+          "oklch(38% 0.034 165)",
+          "oklch(50% 0.034 165)",
+          "oklch(61% 0.034 165)",
+          "oklch(73% 0.027 165)",
+          "oklch(84% 0.017 165)",
+          "oklch(95% 0.009 165)"
+        ]
+      },
+      "trouble-dark": {
+        "role": "tertiary",
+        "displayName": "Signal Red (dark)",
+        "canonical": "#ff8f8c",
+        "tonalRamp": [
+          "oklch(15% 0.082 22)",
+          "oklch(27% 0.116 22)",
+          "oklch(38% 0.136 22)",
+          "oklch(50% 0.136 22)",
+          "oklch(61% 0.136 22)",
+          "oklch(73% 0.109 22)",
+          "oklch(84% 0.068 22)",
+          "oklch(95% 0.034 22)"
+        ]
+      },
+      "line-0-dark": {
+        "role": "secondary",
+        "displayName": "Green Line (dark)",
+        "canonical": "#7fcba6",
+        "tonalRamp": [
+          "oklch(15% 0.056 162)",
+          "oklch(27% 0.079 162)",
+          "oklch(38% 0.093 162)",
+          "oklch(50% 0.093 162)",
+          "oklch(61% 0.093 162)",
+          "oklch(73% 0.074 162)",
+          "oklch(84% 0.047 162)",
+          "oklch(95% 0.023 162)"
+        ]
+      },
+      "line-1-dark": {
+        "role": "secondary",
+        "displayName": "Blue Line (dark)",
+        "canonical": "#86b6ea",
+        "tonalRamp": [
+          "oklch(15% 0.055 251)",
+          "oklch(27% 0.077 251)",
+          "oklch(38% 0.091 251)",
+          "oklch(50% 0.091 251)",
+          "oklch(61% 0.091 251)",
+          "oklch(73% 0.073 251)",
+          "oklch(84% 0.045 251)",
+          "oklch(95% 0.023 251)"
+        ]
+      },
+      "line-2-dark": {
+        "role": "secondary",
+        "displayName": "Violet Line (dark)",
+        "canonical": "#bda6ee",
+        "tonalRamp": [
+          "oklch(15% 0.062 299)",
+          "oklch(27% 0.088 299)",
+          "oklch(38% 0.104 299)",
+          "oklch(50% 0.104 299)",
+          "oklch(61% 0.104 299)",
+          "oklch(73% 0.083 299)",
+          "oklch(84% 0.052 299)",
+          "oklch(95% 0.026 299)"
+        ]
+      },
+      "line-3-dark": {
+        "role": "secondary",
+        "displayName": "Ochre Line (dark)",
+        "canonical": "#ddb15e",
+        "tonalRamp": [
+          "oklch(15% 0.068 82)",
+          "oklch(27% 0.097 82)",
+          "oklch(38% 0.114 82)",
+          "oklch(50% 0.114 82)",
+          "oklch(61% 0.114 82)",
+          "oklch(73% 0.091 82)",
+          "oklch(84% 0.057 82)",
+          "oklch(95% 0.028 82)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The one sentence at the top of a view."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and dialog headings."
+      },
+      "name": {
+        "displayName": "Name",
+        "purpose": "Connection names and the stop label."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences and lists."
+      },
+      "fact": {
+        "displayName": "Fact",
+        "purpose": "Facts beside a lane and failure metadata."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Axis times, legend, hosts, field labels."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Commands, payloads, exceptions."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover colours and the chevron of a message row. Removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "description": "Default for every action, including a resting Delete.",
+      "html": "<button class=\"ds-btn\">Details</button>",
+      "css": ".ds-btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid var(--control); border-radius: 4px; background: transparent; color: var(--ink); font-family: Barlow, system-ui, sans-serif; font-size: 16px; font-weight: 600; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s;  } .ds-btn:hover { background: var(--raised); } .ds-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } @media (max-width: 639px) { .ds-btn { min-height: 44px; padding: 0 16px; } } @media (pointer: coarse) { .ds-btn { min-height: 44px; } } @media (prefers-reduced-motion: reduce) { .ds-btn { transition: none; } }",
+      "refersTo": "button"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "description": "Confirms a bulk retry in a dialog.",
+      "html": "<button class=\"ds-btn-primary\">Publish 3 messages</button>",
+      "css": ".ds-btn-primary { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid var(--control); border-radius: 4px; background: transparent; color: var(--ink); font-family: Barlow, system-ui, sans-serif; font-size: 16px; font-weight: 600; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; background: var(--ink); border-color: var(--ink); color: var(--ground); } .ds-btn-primary:hover { opacity: .9; } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } @media (max-width: 639px) { .ds-btn-primary { min-height: 44px; padding: 0 16px; } } @media (pointer: coarse) { .ds-btn-primary { min-height: 44px; } } @media (prefers-reduced-motion: reduce) { .ds-btn-primary { transition: none; } }",
+      "refersTo": "button-primary"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "description": "Only the button that confirms a deletion.",
+      "html": "<button class=\"ds-btn-danger\">Delete message</button>",
+      "css": ".ds-btn-danger { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid var(--control); border-radius: 4px; background: transparent; color: var(--ink); font-family: Barlow, system-ui, sans-serif; font-size: 16px; font-weight: 600; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; border-color: var(--trouble); color: var(--trouble); } .ds-btn-danger:hover { background: var(--raised); } .ds-btn-danger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } @media (max-width: 639px) { .ds-btn-danger { min-height: 44px; padding: 0 16px; } } @media (pointer: coarse) { .ds-btn-danger { min-height: 44px; } } @media (prefers-reduced-motion: reduce) { .ds-btn-danger { transition: none; } }",
+      "refersTo": "button-danger"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "Filter field with its label above.",
+      "html": "<label class=\"ds-field\">Topic contains<input type=\"search\" placeholder=\"sensors/temperature\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; color: var(--muted); font-family: Barlow, system-ui, sans-serif; font-size: 14px; } .ds-field input { min-height: 36px; padding: 0 12px; border: 1px solid var(--control); border-radius: 4px; background: var(--ground); color: var(--ink); font: 400 16px Barlow, system-ui, sans-serif; } .ds-field input::placeholder { color: var(--muted); } .ds-field input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } @media (max-width: 639px), (pointer: coarse) { .ds-field input { min-height: 44px; } }",
+      "refersTo": "field"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Header links; the current page is underlined.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Connections</a><a href=\"#\">Messages</a><a href=\"#\">Failed 3</a></nav>",
+      "css": ".ds-nav { display: flex; padding: 0 8px; background: var(--bar); } .ds-nav a { display: flex; align-items: center; min-height: 56px; padding: 0 12px; color: #fff; font-family: Barlow, system-ui, sans-serif; font-weight: 600; text-decoration: none; text-underline-offset: 8px; } .ds-nav a:hover { text-decoration: underline; } .ds-nav a[aria-current] { text-decoration: underline 2px; } .ds-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } @media (max-width: 639px) { .ds-nav a { min-height: 44px; } }"
+    },
+    {
+      "name": "Failure Notice",
+      "kind": "custom",
+      "description": "Announces an action that failed.",
+      "html": "<p class=\"ds-notice\" role=\"status\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/></svg>The messages were not queued.</p>",
+      "css": ".ds-notice { display: flex; gap: 8px; margin: 0; padding: 8px 12px; border: 1px solid var(--trouble); border-radius: 4px; color: var(--trouble); font-family: Barlow, system-ui, sans-serif; font-size: 16px; line-height: 1.45; } .ds-notice svg { flex-shrink: 0; margin-top: 4px; }"
+    },
+    {
+      "name": "Connection Lane",
+      "kind": "custom",
+      "description": "Signature: lanes on one time axis. The red line ends where the supervisor stopped.",
+      "html": "<div class=\"ds-graph\"><div class=\"ds-lane\"><div><b style=\"color:var(--trouble)\">backup</b><small>broker.local:1883</small></div><div class=\"ds-plot\"><svg viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0.00 0V100M8.33 0V100M16.67 0V100M25.00 0V100M33.33 0V100M41.67 0V100M50.00 0V100M58.33 0V100M66.67 0V100M75.00 0V100M83.33 0V100M91.67 0V100M100.00 0V100\" stroke=\"var(--rule)\" vector-effect=\"non-scaling-stroke\"/><path d=\"M0 86H48\" stroke=\"var(--trouble)\" vector-effect=\"non-scaling-stroke\"/><polyline points=\"0,40 10,34 20,48 30,42 40,58 47,80\" fill=\"none\" stroke=\"var(--trouble)\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><i style=\"left:47%;top:80%;background:var(--trouble)\"></i><span class=\"ds-stop\">stopped 15:14</span></div><div class=\"ds-facts\"><strong style=\"color:var(--trouble)\">No heartbeat</strong><br>Last message 32 min ago</div></div><div class=\"ds-lane\"><div><b style=\"color:var(--line-1)\">default</b><small>broker.local:1883</small></div><div class=\"ds-plot\"><svg viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0.00 0V100M8.33 0V100M16.67 0V100M25.00 0V100M33.33 0V100M41.67 0V100M50.00 0V100M58.33 0V100M66.67 0V100M75.00 0V100M83.33 0V100M91.67 0V100M100.00 0V100\" stroke=\"var(--rule)\" vector-effect=\"non-scaling-stroke\"/><path d=\"M0 86H100\" stroke=\"var(--line-1)\" vector-effect=\"non-scaling-stroke\"/><polyline points=\"0,60 20,58 32,60 34,34 60,30 80,32 98,54\" fill=\"none\" stroke=\"var(--line-1)\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><i style=\"left:98%;top:54%;background:var(--line-1)\"></i></div><div class=\"ds-facts\"><strong>Running</strong><br>Last message 3 s ago</div></div></div>",
+      "css": ".ds-graph { font-family: Barlow, system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; } .ds-lane { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 11rem; column-gap: 24px; border-top: 1px solid var(--rule); } .ds-lane > :first-child { padding: 20px 0; } .ds-lane b { display: block; font-size: 18px; line-height: 1.25; } .ds-lane small { color: var(--muted); font-size: 14px; } .ds-plot { position: relative; min-height: 112px; } .ds-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-plot i { position: absolute; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); } .ds-stop { position: absolute; left: calc(47% + 12px); top: 35%; padding: 0 4px; background: var(--ground); color: var(--trouble); font-size: 18px; font-weight: 700; line-height: 1.25; white-space: nowrap; } .ds-facts { align-self: center; font-size: 15px; line-height: 1.45; } .ds-facts strong { font-weight: 600; } @media (max-width: 767px) { .ds-lane { grid-template-columns: minmax(0, 1fr); padding: 12px 0 16px; } .ds-lane > :first-child { padding: 0; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dispatcher's Train Graph",
+    "overview": "The page is a railway operating diagram: every connection is a line on one shared time axis. Pale green-white paper, deep railway green ink, fine vertical minute rules. Reading across a lane gives the history of a connection; reading down a time gives the state of all of them.\n\nIt is a tool for operating, so it states facts in plain sentences and keeps controls quiet. Structure comes from hairlines and alignment. Light and dark themes are equal; the page follows the system until the user chooses.",
+    "keyCharacteristics": [
+      "One time axis shared by every connection",
+      "Colour names a connection; red names trouble",
+      "Hairline rows on one ground, no cards and no shadows",
+      "Barlow with aligned figures, monospace only for code and payloads",
+      "Sentences for state, with an icon and words beside every colour"
+    ],
+    "rules": [
+      {
+        "name": "The Signal Red Rule",
+        "body": "Red appears only for trouble and for the confirmation step of a deletion. A resting Delete button is neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Named Line Rule",
+        "body": "A line colour belongs to a connection name, not to a rank or a state. Trouble is the only thing that overrides it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words Too Rule",
+        "body": "State is never shown by colour alone: it has a sentence, or an icon and a label.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Axis Rule",
+        "body": "Every lane uses the same column grid, so the same time is at the same horizontal position in all of them.",
+        "section": "layout"
+      },
+      {
+        "name": "The Finger Rule",
+        "body": "Buttons, fields and navigation are at least 44px high below 640px and on any coarse pointer. Buttons and fields drop to 36px only on wider screens with a fine pointer.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ending Line Rule",
+        "body": "An outage is a line that ends. Never draw a line past the data, and never bridge a stop to the present.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do name the connection and the time in the headline before showing any detail.",
+      "Do keep the last data on screen when updates stop, and label states with the time they were seen.",
+      "Do define colours in both themes, with text at 4.5:1 or more and control edges at 3:1 or more.",
+      "Do put new per-connection data in the lane grid, aligned to the shared axis.",
+      "Do write state and results as full sentences."
+    ],
+    "donts": [
+      "Don't use red for emphasis, branding or a resting Delete button.",
+      "Don't replace the graph with a row of number cards.",
+      "Don't wrap sections in cards or add shadows.",
+      "Don't load fonts, icons or styles from another host.",
+      "Don't use a line colour for anything other than a connection."
+    ]
+  }
+}
