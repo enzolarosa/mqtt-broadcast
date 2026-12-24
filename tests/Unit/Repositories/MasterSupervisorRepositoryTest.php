@@ -43,7 +43,7 @@ class MasterSupervisorRepositoryTest extends TestCase
 
         $this->repository->update($name, $data);
 
-        $cached = Cache::get('mqtt-broadcast:master:' . $name);
+        $cached = Cache::get('mqtt-broadcast:master:'.$name);
         $this->assertIsArray($cached);
         $this->assertEquals($data['pid'], $cached['pid']);
         $this->assertEquals($data['status'], $cached['status']);
@@ -162,7 +162,7 @@ class MasterSupervisorRepositoryTest extends TestCase
         $this->repository->forget($name);
 
         $this->assertNull($this->repository->find($name));
-        $this->assertFalse(Cache::has('mqtt-broadcast:master:' . $name));
+        $this->assertFalse(Cache::has('mqtt-broadcast:master:'.$name));
     }
 
     /**
@@ -389,6 +389,13 @@ class MasterSupervisorRepositoryTest extends TestCase
 
         // Note: Testing actual TTL expiration would require waiting 1 hour
         // We verify the key exists and data is retrievable
-        $this->assertTrue(Cache::has('mqtt-broadcast:master:' . $name));
+        $this->assertTrue(Cache::has('mqtt-broadcast:master:'.$name));
+    }
+
+    public function test_an_unrelated_process_with_the_same_pid_is_not_a_running_master(): void
+    {
+        $this->repository->update('master', ['pid' => posix_getppid()]);
+
+        $this->assertFalse($this->repository->isRunningLocally('master'));
     }
 }

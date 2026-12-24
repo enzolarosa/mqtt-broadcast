@@ -7,6 +7,7 @@ namespace enzolarosa\MqttBroadcast\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -16,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property bool $working
  * @property ?Carbon $started_at
  * @property ?Carbon $last_heartbeat_at
+ * @property ?float $memory_mb
  */
 class BrokerProcess extends Model
 {
@@ -34,8 +36,17 @@ class BrokerProcess extends Model
         'pid',
         'started_at',
         'last_heartbeat_at',
+        'memory_mb',
         'working',
     ];
+
+    /**
+     * The machine it runs on.
+     */
+    public function host(): string
+    {
+        return Str::beforeLast($this->name, '-');
+    }
 
     /**
      * The heartbeat is the only proof that a supervisor reads from its broker.
@@ -62,6 +73,7 @@ class BrokerProcess extends Model
             'pid' => 'integer',
             'started_at' => 'datetime',
             'last_heartbeat_at' => 'datetime',
+            'memory_mb' => 'float',
             'working' => 'boolean',
         ];
     }

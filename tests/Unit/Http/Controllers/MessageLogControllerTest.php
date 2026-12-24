@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use enzolarosa\MqttBroadcast\Events\MqttMessageReceived;
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
+use enzolarosa\MqttBroadcast\Support\MessageLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 
@@ -235,7 +235,9 @@ test('topics endpoint returns active topics with counts', function () {
 });
 
 test('received payloads of any type can be listed and shown', function (string $payload, string $message, bool $isJson) {
-    event(new MqttMessageReceived('sensors/1', $payload, 'default'));
+    $log = new MessageLog;
+    $log->add('default', 'sensors/1', $payload);
+    $log->flush();
 
     $this->getJson('/mqtt-broadcast/api/messages')
         ->assertOk()

@@ -20,23 +20,26 @@ use Throwable;
  *
  * Inspired by Laravel Horizon's MasterSupervisor pattern, this class:
  * - Manages the main monitoring loop with signal handling
- * - Coordinates multiple BrokerSupervisor instances
+ * - Coordinates multiple SupervisorProcess instances
  * - Persists state to cache for health monitoring
  * - Handles graceful pause/resume/termination
- * - Removes dead supervisors from the pool
  *
  * The master supervisor runs an infinite loop (blocking) that:
  * 1. Processes pending UNIX signals (TERM, USR1, USR2, CONT)
- * 2. Calls monitor() on each active supervisor
- * 3. Removes supervisors that have terminated
- * 4. Persists current state to repository
- * 5. Sleeps for 1 second
+ * 2. Starts the processes that are not running
+ * 3. Persists current state to repository
+ * 4. Sleeps for 1 second
  *
- * @see BrokerSupervisor
+ * @see SupervisorProcess
  */
 class MasterSupervisor implements Pausable, Restartable, Terminable
 {
     use ListensForSignals;
+
+    /**
+     * Seconds to wait for the processes. Docker kills a container after ten.
+     */
+    protected const STOP_TIMEOUT = 8;
 
     /**
      * Collection of broker supervisors being managed.
@@ -107,9 +110,8 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
      *
      * This method is called every second by monitor() and:
      * 1. Processes pending UNIX signals
-     * 2. Monitors all active supervisors (if working)
-     * 3. Removes dead supervisors from the pool
-     * 4. Persists current state
+     * 2. Starts the processes that are not running
+     * 3. Persists current state
      *
      * All exceptions are caught and logged via the output callback
      * to prevent the master supervisor from crashing.
@@ -118,17 +120,7 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
     {
         try {
             $this->processPendingSignals();
-
-            if ($this->working) {
-                $this->monitorSupervisors();
-
-                // Remove supervisors that have terminated
-                $this->supervisors = $this->supervisors->filter(
-                    fn (BrokerSupervisor $supervisor) => $supervisor->isWorking()
-                );
-            } else {
-                $this->supervisors->each(fn (BrokerSupervisor $supervisor) => $supervisor->heartbeat());
-            }
+            $this->monitorSupervisors();
 
             // Periodic garbage collection and memory monitoring
             // Returns false if auto-restart should be triggered
@@ -151,9 +143,9 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
      *
      * The supervisor will be monitored starting from the next loop iteration.
      *
-     * @param  BrokerSupervisor  $supervisor  The supervisor to add
+     * @param  SupervisorProcess  $supervisor  The supervisor to add
      */
-    public function addSupervisor(BrokerSupervisor $supervisor): void
+    public function addSupervisor(SupervisorProcess $supervisor): void
     {
         $this->supervisors->push($supervisor);
     }
@@ -187,8 +179,7 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
     /**
      * Pause the master supervisor.
      *
-     * Stops monitoring supervisors but keeps the loop running.
-     * All active supervisors are also paused.
+     * Keeps the loop running. All active supervisors are paused.
      */
     public function pause(): void
     {
@@ -242,17 +233,11 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
     {
         $this->working = false;
 
-        // Terminate all supervisors
-        foreach ($this->supervisors as $supervisor) {
-            try {
-                $supervisor->terminate($status);
-            } catch (Throwable $e) {
-                $this->output('error', sprintf(
-                    'Error terminating supervisor: %s',
-                    $e->getMessage()
-                ));
-            }
-        }
+        // All of them stop at the same time
+        $this->supervisors->each(fn (SupervisorProcess $supervisor) => $supervisor->terminate());
+
+        $deadline = microtime(true) + self::STOP_TIMEOUT;
+        $this->supervisors->each(fn (SupervisorProcess $supervisor) => $supervisor->waitUntilStopped($deadline));
 
         // Remove state from repository
         $this->repository->forget($this->name);
@@ -320,12 +305,11 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
     /**
      * Monitor all active supervisors.
      *
-     * Calls monitor() on each supervisor to handle connection,
-     * message processing, and heartbeat updates.
+     * Calls monitor() on each one, which starts its process when it is not running.
      */
     protected function monitorSupervisors(): void
     {
-        $this->supervisors->each(fn (BrokerSupervisor $supervisor) => $supervisor->monitor());
+        $this->supervisors->each(fn (SupervisorProcess $supervisor) => $supervisor->monitor());
     }
 
     /**

@@ -146,7 +146,7 @@ The `Authorize` middleware automatically allows all access in `local` environmen
 php artisan mqtt-broadcast
 ```
 
-This starts the `MasterSupervisor`, which creates one `BrokerSupervisor` per connection defined in the active environment. The dashboard is accessible at `/{path}` (default: `/mqtt-broadcast`).
+This starts the `MasterSupervisor`, which starts one process per connection defined in the active environment. The dashboard is accessible at `/{path}` (default: `/mqtt-broadcast`).
 
 **Route caching:** `registerRoutes()` checks `$this->app->routesAreCached()` and returns early if cached. If you change the dashboard `path` or `domain` config, you must clear the route cache with `php artisan route:clear` for changes to take effect.
 
@@ -187,7 +187,6 @@ sequenceDiagram
     Note over App: boot() phase
     App->>Stub: boot()
     Stub->>Stub: parent::boot()
-    Stub->>Base: registerEvents() — MqttMessageReceived → Logger
     Stub->>Base: registerRoutes() — skip if cached
     Stub->>Stub: registerGate() — stub override (not base!)
     Stub->>Base: registerViews() — mqtt-broadcast namespace
@@ -226,11 +225,13 @@ When the published provider exists, Laravel resolves it (not the base) because a
 | `password` | string\|null | `null` | Broker password (only validated if `auth` is true) |
 | `prefix` | string | `''` | Topic prefix prepended to all published/subscribed topics |
 | `use_tls` | bool | `false` | Enable TLS/SSL encryption |
-| `clientId` | string\|null | `null` | MQTT client ID. Auto-generated UUID if not set |
+| `clientId` | string\|null | `null` | MQTT client ID. Random if not set, and then the session is always clean |
 | `auth` | bool | `true` when `username` is set | Send credentials. When explicitly `true`, `username` and `password` are required and validated. Set to `false` to never send them |
 | `qos` | int | `0` | Per-connection QoS override (0, 1, or 2) |
 | `retain` | bool | `false` | Per-connection retain flag override |
 | `clean_session` | bool | `false` | Per-connection clean session override |
+| `processes` | int | `1` | Processes that share the messages of this connection (`MQTT_PROCESSES`) |
+| `shared` | bool\|string | `false` | Share the messages between servers too (`MQTT_SHARED`), or the name of the group |
 | `rate_limiting` | array | `[]` | Per-connection rate limit overrides (`max_per_minute`, `max_per_second`) |
 
 #### Config Merge Behavior
@@ -247,7 +248,7 @@ The `array_filter` strips **null values** from the per-connection config before 
 - If a per-connection key is set to `false` or `0` or `''`, it takes precedence over the default.
 - Keys that exist in per-connection config but not in defaults are preserved (e.g., `username`, `password`, `prefix`).
 
-Multiple connections are supported. Each connection maps to a separate `BrokerSupervisor` process:
+Multiple connections are supported. Each connection has its own process:
 
 ```php
 'connections' => [
@@ -283,7 +284,7 @@ Only connections listed for the current environment are supervised.
 | Key | Env Var | Default | Description |
 |-----|---------|---------|-------------|
 | `logs.enable` | `MQTT_LOG_ENABLE` | `false` | Store all received messages in DB |
-| `logs.queue` | `MQTT_LOG_JOB_QUEUE` | `default` | Queue for log jobs |
+| `logs.queue` | `MQTT_LOG_JOB_QUEUE` | `default` | Queue for the job that deletes old records |
 | `logs.connection` | `MQTT_LOG_CONNECTION` | `null` (app default) | Database connection for log table |
 | `logs.table` | `MQTT_LOG_TABLE` | `mqtt_loggers` | Table name |
 
@@ -314,7 +315,7 @@ Only connections listed for the current environment are supervised.
 | `defaults.connection.max_retries` | `20` | Max reconnection attempts before circuit breaker |
 | `defaults.connection.max_retry_delay` | `60` | Max delay between retries (exponential backoff cap) |
 | `defaults.connection.max_failure_duration` | `3600` | Max total failure duration before giving up (seconds) |
-| `defaults.connection.terminate_on_max_retries` | `false` | Terminate supervisor after max retries exhausted |
+| `defaults.connection.terminate_on_max_retries` | `false` | End the process after max retries. The master supervisor starts a new one |
 
 ### Memory Management
 

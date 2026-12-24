@@ -35,6 +35,15 @@ return [
 
             // Optional: MQTT Client ID (auto-generated if not set)
             'clientId' => env('MQTT_CLIENT_ID'),
+
+            // Optional: Number of processes. With more than one, the broker sends each
+            // message to one of them, and messages can be handled out of order.
+            'processes' => env('MQTT_PROCESSES', 1),
+
+            // Optional: Share the messages between several servers as well. Without this,
+            // every server receives every message. Messages sent while no process is
+            // connected are lost. Needs a broker with shared subscriptions.
+            'shared' => env('MQTT_SHARED', false),
         ],
 
         // Add more brokers for redundancy or multi-environment

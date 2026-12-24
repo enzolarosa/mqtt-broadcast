@@ -96,3 +96,51 @@ test('it receives the messages sent while it was offline', function () {
 
     expect($this->received)->toHaveCount(20);
 });
+
+test('two processes share the messages, and every message is logged', function () {
+    config([
+        'mqtt-broadcast.connections.default.processes' => 2,
+        'mqtt-broadcast.logs.enable' => true,
+    ]);
+    $first = ($this->supervisor)();
+    $second = ($this->supervisor)();
+    $first->monitor();
+    $second->monitor();
+
+    foreach (range(1, 20) as $number) {
+        MqttBroadcast::publishSync('test', "message {$number}");
+    }
+
+    monitorUntilReceived($this, $first, 10);
+    $byFirst = count($this->received);
+    monitorUntilReceived($this, $second, 20);
+    $first->terminate();
+    $second->terminate();
+
+    expect($this->received)->toHaveCount(20)
+        ->and(array_unique($this->received))->toHaveCount(20)
+        ->and($byFirst)->toBeGreaterThan(0)->toBeLessThan(20)
+        ->and(MqttLogger::count())->toBe(20);
+});
+
+test('it stops on a signal, after the received messages are stored', function () {
+    config(['mqtt-broadcast.logs.enable' => true]);
+    Event::listen(MqttMessageReceived::class, fn () => posix_kill(getmypid(), SIGTERM));
+
+    // The broker keeps this message for the session of the supervisor
+    ($supervisor = ($this->supervisor)())->monitor();
+    $supervisor->terminate();
+    MqttBroadcast::publishSync('test', 'last');
+
+    try {
+        expect(($this->supervisor)()->run())->toBe(0);
+    } finally {
+        foreach ([SIGTERM, SIGINT, SIGUSR1, SIGUSR2, SIGCONT] as $signal) {
+            pcntl_signal($signal, SIG_DFL);
+        }
+    }
+
+    expect($this->received)->toBe(['last'])
+        ->and(MqttLogger::sole()->message)->toBe('last')
+        ->and(app(BrokerRepository::class)->all())->toBeEmpty();
+});

@@ -73,14 +73,16 @@ class ConnectionController extends Controller
     }
 
     /**
-     * @return array{name: string, pid: int, state: string, started_at: ?string, last_heartbeat_at: ?string}
+     * @return array{name: string, host: string, pid: int, state: string, memory_mb: ?float, started_at: ?string, last_heartbeat_at: ?string}
      */
     protected function formatSupervisor(BrokerProcess $process): array
     {
         return [
             'name' => $process->name,
+            'host' => $process->host(),
             'pid' => $process->pid,
             'state' => $process->state(),
+            'memory_mb' => $process->memory_mb,
             'started_at' => $process->started_at?->toIso8601String(),
             'last_heartbeat_at' => $process->last_heartbeat_at?->toIso8601String(),
         ];

@@ -9,8 +9,10 @@ export type ConnectionState =
 
 export interface Supervisor {
   name: string;
+  host: string;
   pid: number;
   state: ConnectionState;
+  memory_mb: number | null;
   started_at: string | null;
   last_heartbeat_at: string | null;
 }

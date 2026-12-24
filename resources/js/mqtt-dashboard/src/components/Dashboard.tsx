@@ -130,7 +130,7 @@ function Process() {
     <p className="mt-12 border-t pt-4 text-muted">
       {memory.current_mb > 0 && (
         <span className={full ? 'font-semibold text-trouble' : ''}>
-          The supervisor uses {memory.current_mb} MB of memory{full ? ', close to' : ' and restarts at'} its limit of {memory.threshold_mb} MB.{' '}
+          The largest process uses {memory.current_mb} MB of memory{full ? ', close to' : ' and restarts at'} its limit of {memory.threshold_mb} MB.{' '}
         </span>
       )}
       {queue.pending === 0 ? `No jobs are waiting in the ${queue.name} queue.` : `${plural(queue.pending, 'job is', 'jobs are')} waiting in the ${queue.name} queue.`}

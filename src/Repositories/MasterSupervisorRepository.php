@@ -78,18 +78,13 @@ class MasterSupervisorRepository
     /**
      * Determine if a master supervisor is running on this machine.
      *
-     * A killed process leaves its entry behind, so the entry alone is not enough.
+     * A killed process leaves its entry behind, and its PID can belong to another program by now.
      */
     public function isRunningLocally(string $name): bool
     {
-        $master = $this->find($name);
+        $pid = $this->find($name)['pid'] ?? null;
 
-        if (! $master || $master['pid'] === getmypid() || $master['updated_at'] < now()->subMinutes(2)->getTimestamp()) {
-            return false;
-        }
-
-        // EPERM means that the process exists but belongs to another user
-        return posix_kill($master['pid'], 0) || posix_get_last_error() === PCNTL_EPERM;
+        return $pid !== null && $pid !== getmypid() && ProcessIdentifier::isSupervisor($pid);
     }
 
     /**

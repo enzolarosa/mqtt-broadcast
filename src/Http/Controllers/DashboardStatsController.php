@@ -36,6 +36,11 @@ class DashboardStatsController extends Controller
 
         $masterSupervisor = $masterRepository->findForBrokers($brokers);
 
+        // Every process has its own memory limit, so the largest one counts
+        if ($masterSupervisor !== null) {
+            $masterSupervisor['memory_mb'] = max($masterSupervisor['memory_mb'] ?? 0, $brokers->max('memory_mb') ?? 0);
+        }
+
         // Calculate messages per minute (if logging enabled)
         $messagesPerMinute = 0;
         $messagesLast24h = 0;

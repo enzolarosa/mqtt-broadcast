@@ -91,6 +91,7 @@ class MqttBroadcastServiceProvider extends ServiceProvider
                 Commands\MqttBroadcastContinueCommand::class,
                 Commands\MqttBroadcastPauseCommand::class,
                 Commands\MqttBroadcastStatusCommand::class,
+                Commands\MqttBroadcastSupervisorCommand::class,
                 Commands\MqttBroadcastTerminateCommand::class,
                 Commands\MqttBroadcastTestCommand::class,
             ]);

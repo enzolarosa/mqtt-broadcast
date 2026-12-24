@@ -87,6 +87,17 @@ test('terminates a running supervisor once and removes its records', function ()
         ->and(BrokerProcess::count())->toBe(0);
 });
 
+test('terminates a master whose processes are all down', function () {
+    [$process, $pid] = startFakeProcess('mqtt-broadcast');
+    app(MasterSupervisorRepository::class)->update(ProcessIdentifier::masterName(), ['pid' => $pid]);
+
+    $this->artisan('mqtt-broadcast:terminate')
+        ->expectsOutputToContain('Sending TERM signal to 1 process(es)')
+        ->assertExitCode(0);
+
+    expect(proc_close($process))->not->toBe(0);
+});
+
 test('does not signal an unrelated process that reuses the pid', function () {
     [$process, $pid] = startFakeProcess('mqtt-broadcast:terminate');
     createBroker(ProcessIdentifier::hostname().'-aaaa', $pid);

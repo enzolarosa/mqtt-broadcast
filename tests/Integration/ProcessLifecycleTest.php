@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
+use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -64,7 +65,7 @@ afterEach(function () {
 /**
  * @return array{handle: resource, output: resource}
  */
-function startMqttBroadcast(object $test, array $options = [], string $appEnv = 'production'): array
+function startMqttBroadcast(object $test, array $options = [], string $appEnv = 'production', array $env = []): array
 {
     $handle = proc_open(
         [PHP_BINARY, __DIR__.'/../../vendor/bin/testbench', 'mqtt-broadcast', ...$options],
@@ -84,6 +85,7 @@ function startMqttBroadcast(object $test, array $options = [], string $appEnv = 
             'MQTT_LOG_CONNECTION' => 'sqlite',
             'MQTT_HOST' => '127.0.0.1',
             'MQTT_PORT' => '1883',
+            ...$env,
         ]
     );
 
@@ -146,6 +148,24 @@ test('SIGTERM stops the process and cleans up its state', function () {
         ->and(masterCacheEntries())->toBe(0);
 });
 
+test('a killed process is started again, and all of them stop with the master', function () {
+    $master = startMqttBroadcast($this, env: ['MQTT_PROCESSES' => '2']);
+    expect(waitUntil(fn () => BrokerProcess::count() === 2))->toBeTrue();
+
+    $pids = BrokerProcess::pluck('pid', 'name');
+    posix_kill($pids->first(), SIGKILL);
+
+    expect(waitUntil(fn () => BrokerProcess::count() === 2 && ! BrokerProcess::pluck('pid')->contains($pids->first())))->toBeTrue()
+        ->and(BrokerProcess::pluck('pid', 'name')->keys()->sort()->values())->toEqual($pids->keys()->sort()->values());
+
+    $running = BrokerProcess::pluck('pid');
+    proc_terminate($master['handle'], SIGTERM);
+
+    expect(waitForExit($master))->toBe(0)
+        ->and(BrokerProcess::count())->toBe(0)
+        ->and($running->filter(fn (int $pid) => ProcessIdentifier::isSupervisor($pid)))->toBeEmpty();
+});
+
 test('the process connects to the broker', function () {
     $process = startMqttBroadcast($this);
     $output = '';
@@ -174,7 +194,7 @@ test('a master that was killed does not block a restart', function () {
     waitForStart();
     proc_terminate($killed['handle'], SIGKILL);
     waitForExit($killed);
-    BrokerProcess::query()->delete();
+    expect(waitUntil(fn () => BrokerProcess::count() === 0))->toBeTrue('The processes of a killed master should stop');
 
     startMqttBroadcast($this);
 
