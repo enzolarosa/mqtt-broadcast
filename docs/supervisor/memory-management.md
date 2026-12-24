@@ -69,7 +69,7 @@ When auto-restart is enabled and the grace period elapses:
 3. In `MasterSupervisor`: `onRestart` calls `restart()` → `terminate(0)`, exiting the process cleanly
 4. The external process manager (systemd, supervisord) restarts the entire process tree
 
-In `BrokerSupervisor`: `onRestart` is `null` — broker supervisors only log, they don't self-restart. The `MasterSupervisor` owns lifecycle decisions for its child supervisors.
+In `BrokerSupervisor`: `onRestart` calls `restart()`, which ends the process of that connection. The `MasterSupervisor` starts a new one. Other connections are not interrupted.
 
 ### Grace Period Quantization
 
@@ -85,17 +85,15 @@ With default settings (`gc_interval=100`, `sleep(1)` in MasterSupervisor, `resta
 
 The configured 10-second grace period actually takes ~100 seconds to fire. Only when `gc_interval * sleep` < `restart_delay_seconds` does the configured delay actually gate the restart. To get a grace period close to the configured value, set `gc_interval` to a low value (e.g., 1-5).
 
-### Supervisor Integration Asymmetry
+### Supervisor Integration
 
 | Aspect | MasterSupervisor | BrokerSupervisor |
 |--------|-----------------|------------------|
-| `tick()` return checked? | Yes — `if (! $this->memoryManager->tick())` in `loop()` | No — bare `$this->memoryManager->tick()` call |
-| `onRestart` callback | `fn () => $this->restart()` | `null` |
+| `tick()` return checked? | Yes — in `loop()` | Yes — in `monitor()` |
+| `onRestart` callback | Ends the command | Ends one process, which the master starts again |
 | Output prefix | None (raw message) | `[$brokerName]` prefix wrapped by constructor closure |
-| Memory stats persisted? | Yes — `persist()` writes to cache via repository | No — BrokerSupervisor has no `persist()` method |
-| Memory observable from dashboard? | Yes — `DashboardStatsController` / `HealthController` read cache | No — broker memory is only visible in log output |
-
-Because `BrokerSupervisor` ignores the `tick()` return value, `handleThresholdExceeded()` still returns `false` after the grace period, but the value is discarded. The only observable effect for a broker exceeding its threshold is log output — no process-level action is taken.
+| Memory stats persisted? | Yes — `persist()` writes to cache via repository | Yes — `heartbeat()` writes `mqtt_brokers.memory_mb` |
+| Memory observable from dashboard? | Largest of all processes in `/api/stats` and `/api/health` | Every process in `/api/connections` |
 
 ### Peak Memory Tracking Side-Effect
 
@@ -121,8 +119,8 @@ This means every call to `getMemoryStats()` — including from `MasterSupervisor
 | `src/Supervisors/MasterSupervisor.php` | `__construct()` | Creates `MemoryManager` with output + restart callbacks |
 | `src/Supervisors/MasterSupervisor.php` | `monitor()` | Calls `tick()` each iteration; exits loop if `false` |
 | `src/Supervisors/MasterSupervisor.php` | `persist()` | Includes `getMemoryStats()` in cache state |
-| `src/Supervisors/BrokerSupervisor.php` | `__construct()` | Creates `MemoryManager` with output only (no restart) |
-| `src/Supervisors/BrokerSupervisor.php` | `monitor()` | Calls `tick()` each iteration (return value ignored) |
+| `src/Supervisors/BrokerSupervisor.php` | `__construct()` | Creates `MemoryManager` with a restart callback |
+| `src/Supervisors/BrokerSupervisor.php` | `monitor()` | Calls `tick()` each iteration and stops when it returns `false` |
 | `src/Support/MemoryManager.php` | `output()` | Delegates to callback; silent no-op when callback is null |
 | `src/Support/MemoryManager.php` | `__construct()` | Sets initial peak from `memory_get_usage(true)` at creation time |
 
@@ -161,7 +159,7 @@ However, `gc_interval` is only effective for controlling the *next* GC timing �
 | No `onRestart` callback provided | `handleThresholdExceeded()` returns `false` but no callback is invoked |
 | `gc_collect_cycles()` returns 0 | No log output (avoids noise when no garbage is present) |
 | `gc_collect_cycles()` frees cycles but OS chunk not released | Logs "freed 0.00 MB" due to `max(0, before - after)` on unchanged `memory_get_usage(true)` |
-| BrokerSupervisor exceeds threshold | Logs error but takes no action — `tick()` return value is discarded |
+| BrokerSupervisor exceeds threshold | Its process exits and the master starts a new one |
 | `gc_interval` set to 0 | Modulo by zero: every tick triggers GC (PHP `% 0` throws `DivisionByZeroError`) |
 | `threshold_mb` set to 0 | Division produces infinity percentage; all memory ≥ 0 bytes triggers threshold exceeded |
 | No output callback (`null`) | `output()` silently no-ops; all warnings/errors are lost |
@@ -258,8 +256,8 @@ sequenceDiagram
         alt Memory OK
             BM-->>BS: true
         else Threshold exceeded
-            BM-->>BS: true (no restart, only logging)
-            Note over BS: MasterSupervisor decides lifecycle
+            BM->>BS: onRestart callback, the process exits
+            Note over MS: Starts a new process
         end
     end
 ```

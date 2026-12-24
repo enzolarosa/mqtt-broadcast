@@ -228,8 +228,10 @@ Lists every configured connection, and every other one that has a supervisor or 
       "supervisors": [
         {
           "name": "web-1-ab12",
+          "host": "web-1",
           "pid": 4242,
           "state": "running",
+          "memory_mb": 42.0,
           "started_at": "2026-01-01T10:00:00+00:00",
           "last_heartbeat_at": "2026-01-01T12:00:00+00:00"
         }

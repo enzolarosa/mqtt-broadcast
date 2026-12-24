@@ -37,6 +37,11 @@ class HealthController extends Controller
 
         $masterSupervisor = $masterRepository->findForBrokers($brokers);
 
+        // Every process has its own memory limit, so the largest one counts
+        if ($masterSupervisor !== null) {
+            $masterSupervisor['memory_mb'] = max($masterSupervisor['memory_mb'] ?? 0, $brokers->max('memory_mb') ?? 0);
+        }
+
         $down = $brokerRepository->downConnections();
 
         // System is healthy if:

@@ -24,3 +24,6 @@ export function ago(value: string, now: number): string {
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
   return `${Math.floor(seconds / 86400)} d ago`;
 }
+
+/** How long something has been running: 45 s, 12 min, 3 h, 5 d */
+export const since = (value: string, now: number) => ago(value, now).replace(' ago', '');

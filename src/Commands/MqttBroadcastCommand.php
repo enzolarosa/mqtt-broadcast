@@ -7,8 +7,8 @@ namespace enzolarosa\MqttBroadcast\Commands;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
-use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
 use enzolarosa\MqttBroadcast\Supervisors\MasterSupervisor;
+use enzolarosa\MqttBroadcast\Supervisors\SupervisorProcess;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Console\Command;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -39,7 +39,7 @@ class MqttBroadcastCommand extends Command
      * Follows Laravel Horizon pattern:
      * - Reads environment from option or config
      * - Loads broker connections from config
-     * - Creates one BrokerSupervisor per connection
+     * - Starts the processes of every connection
      * - Orchestrates with MasterSupervisor
      * - Returns proper exit codes
      *
@@ -109,21 +109,22 @@ class MqttBroadcastCommand extends Command
             $this->output->writeln(OutputFormatter::escape($line));
         });
 
-        // Create broker supervisors for each connection
+        $brokerRepository->deleteKilled();
+
         foreach ($connections as $connection) {
-            $brokerName = $brokerRepository->generateName();
+            $processes = max(1, (int) config("mqtt-broadcast.connections.{$connection}.processes", 1));
 
-            $supervisor = new BrokerSupervisor(
-                $brokerName,
-                $connection,
-                $brokerRepository,
-                $clientFactory,
-                function ($type, $line) use ($connection) {
-                    $this->output->writeln(OutputFormatter::escape("[$connection] $line"));
-                }
-            );
+            for ($i = 0; $i < $processes; $i++) {
+                $name = $brokerRepository->generateName();
 
-            $master->addSupervisor($supervisor);
+                $master->addSupervisor(new SupervisorProcess(
+                    $name,
+                    $connection,
+                    [PHP_BINARY, $_SERVER['SCRIPT_FILENAME'], 'mqtt-broadcast:supervisor', $connection, "--name={$name}"],
+                    $brokerRepository,
+                    fn ($type, $line) => $this->output->writeln(OutputFormatter::escape($line))
+                ));
+            }
         }
 
         // Display startup information

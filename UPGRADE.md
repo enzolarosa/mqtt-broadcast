@@ -2,7 +2,25 @@
 
 This document outlines the breaking changes and upgrade steps between major versions.
 
-## From 3.1.7 to the next release
+## From 3.1.7 to 4.0
+
+#### Every connection runs in its own process
+
+`php artisan mqtt-broadcast` now starts one process per connection and starts it again when it stops. Start the command as before. Check these points:
+
+- Every process loads the application, which takes roughly 30 to 80 MB of memory each.
+- The limit `memory.threshold_mb` applies to each process. A process above it is replaced by a new one, without stopping the others.
+- With `terminate_on_max_retries`, or after `max_failure_duration`, only the process of that connection stops, and it is started again. The command itself keeps running, so watch `/api/health` instead of the exit code.
+- `mqtt-broadcast:terminate {connection}` restarts the processes of one connection. Without an argument it stops everything.
+- If you use systemd, set `Restart=always`. `terminate` ends the command with exit code 0, and `on-failure` does not start it again.
+
+#### Messages are logged without the queue
+
+Received messages are saved in groups, directly by the process that received them. `logs.queue` is now only used to delete old records. If a process is killed, the messages of its last second can be missing from the log. The listener `enzolarosa\MqttBroadcast\Listeners\Logger` was removed: let the queue finish before you deploy, or its waiting jobs fail.
+
+#### A connection without `clientId` uses a clean session
+
+Without a fixed `clientId`, `clean_session` set to `false` left an unused session on the broker after every restart. It is now ignored in that case. Set a `clientId` to receive the messages that were sent while you were offline.
 
 #### Connection settings now apply without `auth`
 
@@ -33,7 +51,7 @@ Logged messages are deleted after 24 hours and failed messages after 7 days. **T
 
 #### Run the migrations
 
-`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`. This can take a while on a large table.
+`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, and a column to `mqtt_brokers`. Run it before you start the new version.
 
 #### The health check is stricter and public
 

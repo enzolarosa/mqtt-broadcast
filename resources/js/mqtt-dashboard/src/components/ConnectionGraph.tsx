@@ -1,9 +1,10 @@
 import { useState, type PointerEvent } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { StateLabel } from './StateLabel';
-import { inTrouble, lastHeartbeat, plural } from '@/lib/health';
-import { ago, at } from '@/lib/time';
+import { STATE_LABEL, inTrouble, lastHeartbeat, plural } from '@/lib/health';
+import { ago, at, since } from '@/lib/time';
 import { link } from '@/hooks/useRoute';
-import type { Connection } from '@/types';
+import type { Connection, Supervisor } from '@/types';
 
 const MINUTE = 60_000;
 const LINES = 4;
@@ -97,7 +98,6 @@ interface LaneProps {
 function Lane({ connection, color, axis, now, seenAt, minute, compact }: LaneProps) {
   const counts = connection.messages_per_minute;
   const peak = Math.max(...(counts ?? []), 0);
-  const silent = connection.supervisors.filter(({ state }) => state === 'stopped').length;
 
   return (
     <li className="lane border-t pb-4 pt-3 md:py-0">
@@ -124,16 +124,52 @@ function Lane({ connection, color, axis, now, seenAt, minute, compact }: LanePro
         {seenAt === null && !!connection.messages_last_minute
           ? <p>{plural(connection.messages_last_minute, 'message')} in the last minute{peak > 0 && `, peak ${peak.toLocaleString()}`}</p>
           : peak > 0 && <p>Peak {peak.toLocaleString()} per minute</p>}
-        {silent > 0 && connection.supervisors.length > 1 && (
-          <p className="text-trouble">{silent} of {connection.supervisors.length} supervisors have no heartbeat</p>
-        )}
         {connection.failed > 0 && (
           <a className="text-link tap font-semibold text-trouble" href={link('failed', connection.name)}>
             Review {plural(connection.failed, 'failed message')}
           </a>
         )}
+        <Servers supervisors={connection.supervisors} now={now} seenAt={seenAt} />
       </div>
     </li>
+  );
+}
+
+/** The machines that listen to a connection, each with its processes. */
+function Servers({ supervisors, now, seenAt }: { supervisors: Supervisor[]; now: number; seenAt: number | null }) {
+  const hosts = [...new Set(supervisors.map(({ host }) => host))].sort();
+  if (hosts.length === 0) return null;
+
+  const silent = supervisors.filter(({ state }) => state === 'stopped').length;
+
+  return (
+    <details className="group w-full" open={silent > 0 && supervisors.length > 1}>
+      <summary className="tap cursor-pointer list-none gap-1 text-muted [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
+        <span>
+          {plural(hosts.length, 'server')}, {plural(supervisors.length, 'process', 'processes')}
+          {silent > 0 && supervisors.length > 1 && <>, <b className="font-semibold text-trouble">{silent} without a heartbeat</b></>}
+        </span>
+      </summary>
+      <ul className="pb-1 pl-5 text-sm">
+        {hosts.map((host) => (
+          <li key={host} className="pt-1">
+            <b className="font-semibold" style={{ overflowWrap: 'anywhere' }}>{host}</b>
+            <ul>
+              {supervisors.filter((process) => process.host === host).map((process) => (
+                <li key={process.name} className={process.state === 'stopped' || process.state === 'late' ? 'text-trouble' : 'text-muted'}>
+                  {STATE_LABEL[process.state]}
+                  {process.state === 'stopped' && process.last_heartbeat_at
+                    ? ` since ${at(process.last_heartbeat_at)}`
+                    : seenAt === null && process.started_at && `, up ${since(process.started_at, now)}`}
+                  {process.memory_mb !== null && `, ${Math.round(process.memory_mb)} MB`}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

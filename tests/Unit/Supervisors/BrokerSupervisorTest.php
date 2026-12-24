@@ -8,13 +8,14 @@ use enzolarosa\MqttBroadcast\Events\MqttMessageReceived;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
+use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use enzolarosa\MqttBroadcast\Tests\TestCase;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use Mockery;
 use PhpMqtt\Client\MqttClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
-use Throwable;
 
 class BrokerSupervisorTest extends TestCase
 {
@@ -67,6 +68,18 @@ class BrokerSupervisorTest extends TestCase
     {
         Mockery::close();
         parent::tearDown();
+    }
+
+    public static function subscriptions(): array
+    {
+        return [
+            'own session' => [['clientId' => 'one'], 'app/#', 'one', null],
+            'random client ID' => [[], 'app/#', null, true],
+            'several processes' => [['clientId' => 'one', 'processes' => '2'], '$share/my-app-production-mqtt-test-HOST/app/#', 'one-test-broker', true],
+            'several servers' => [['clientId' => 'one', 'shared' => true], '$share/my-app-production-mqtt-test/app/#', 'one-test-broker', true],
+            'named group' => [['shared' => 'workers'], '$share/workers/app/#', null, true],
+            'switched off with a string' => [['shared' => '0'], 'app/#', null, true],
+        ];
     }
 
     public function test_it_accepts_dependencies_via_constructor(): void
@@ -648,7 +661,7 @@ class BrokerSupervisorTest extends TestCase
 
         $this->clientFactory->shouldReceive('create')->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('isConnected')->andReturn(false);
-        $this->mockClient->shouldReceive('connect')->andThrow(
+        $this->mockClient->shouldReceive('connect')->twice()->andThrow(
             new RuntimeException('Connection refused')
         );
 
@@ -669,14 +682,8 @@ class BrokerSupervisorTest extends TestCase
         // This should trigger terminate because we've been failing for > 2 seconds
         sleep(2);
 
-        // The terminate will call exit() which we can't test directly
-        // But we can verify the error message is logged
         $hasTerminateMessage = false;
-        try {
-            $supervisor->monitor();
-        } catch (Throwable $e) {
-            // Ignore exit/terminate
-        }
+        $supervisor->monitor();
 
         // Check that the terminate message was logged
         foreach ($this->outputCalls as $call) {
@@ -687,6 +694,28 @@ class BrokerSupervisorTest extends TestCase
         }
 
         $this->assertTrue($hasTerminateMessage, 'Should have terminate message when threshold exceeded');
+    }
+
+    #[DataProvider('subscriptions')]
+    public function test_it_only_shares_messages_when_asked(array $config, string $topic, ?string $clientId, ?bool $cleanSession): void
+    {
+        config([
+            'app.name' => 'My App',
+            'app.env' => 'production',
+            'mqtt-broadcast.connections.mqtt-test' => ['prefix' => 'app/', 'qos' => 1, ...$config],
+        ]);
+        $topic = str_replace('HOST', ProcessIdentifier::hostname(), $topic);
+
+        $this->clientFactory->shouldReceive('create')->once()->with('mqtt-test', $clientId)->andReturn($this->mockClient);
+        $this->clientFactory->shouldReceive('getConnectionSettings')->once()->with('mqtt-test', $cleanSession)
+            ->andReturn(['settings' => null, 'cleanSession' => (bool) $cleanSession]);
+        $this->mockClient->shouldReceive('connect', 'loopOnce')->once();
+        $this->mockClient->shouldReceive('subscribe')->once()->with($topic, null, 1);
+        $this->repository->shouldReceive('touch')->once();
+
+        $this->createSupervisor()->monitor();
+
+        $this->assertOutputContains('Connected successfully');
     }
 
     public function test_circuit_breaker_uses_per_connection_override(): void

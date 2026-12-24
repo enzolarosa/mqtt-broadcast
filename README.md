@@ -33,7 +33,7 @@ MQTT Broadcast includes a **beautiful real-time monitoring dashboard** built wit
 - 🖥️ **Connections** - The last hour of every connection on one time axis, and when it stopped
 - 📝 **Messages** - Received messages, filtered by connection and topic (needs `MQTT_LOG_ENABLE=true`)
 - ⚠️ **Failed Messages** - Retry or delete messages that could not be published
-- 💾 **Memory and Queue** - Supervisor memory and pending jobs
+- 💾 **Servers and Processes** - Uptime and memory of every process, and pending jobs
 - 📱 **Phones and Dark Mode** - Every action works on a small screen, in both themes
 
 ### Dashboard Authentication
@@ -73,17 +73,17 @@ Access at: `http://your-app.test/my-mqtt-monitor`
 
 ## Architecture
 
-This package uses a **three-tier supervisor architecture** inspired by Laravel Horizon:
+Like Laravel Horizon, one command starts and watches the processes that do the work:
 
 ```
-MasterSupervisor (Process Orchestrator)
-    ├── BrokerSupervisor (MQTT Connection #1)
-    ├── BrokerSupervisor (MQTT Connection #2)
-    └── BrokerSupervisor (MQTT Connection #3)
+php artisan mqtt-broadcast (MasterSupervisor)
+    ├── process for connection "default" (BrokerSupervisor)
+    ├── process for connection "sensors" (BrokerSupervisor)
+    └── process for connection "sensors" (BrokerSupervisor)
 ```
 
-- **MasterSupervisor**: Manages multiple broker connections, handles signals, persists state
-- **BrokerSupervisor**: Manages single MQTT connection with auto-reconnection
+- **MasterSupervisor**: Starts the processes, starts them again when they stop, handles signals
+- **BrokerSupervisor**: Listens to one MQTT connection with auto-reconnection
 - **MqttClientFactory**: Creates configured MQTT clients with auth/TLS support
 
 For detailed architecture documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -423,8 +423,8 @@ protected $listen = [
 # Terminate all brokers on this machine
 php artisan mqtt-broadcast:terminate
 
-# Terminate specific broker
-php artisan mqtt-broadcast:terminate worker-hostname-abc123
+# Restart the processes of one connection
+php artisan mqtt-broadcast:terminate default
 ```
 
 #### Process Management
@@ -458,7 +458,7 @@ Type=simple
 User=www-data
 WorkingDirectory=/var/www/myapp
 ExecStart=/usr/bin/php artisan mqtt-broadcast --environment=production
-Restart=on-failure
+Restart=always
 RestartSec=5s
 
 [Install]
@@ -529,6 +529,37 @@ use enzolarosa\MqttBroadcast\Models\MqttLogger;
 $recentMessages = MqttLogger::latest()->limit(100)->get();
 $sensorData = MqttLogger::where('topic', 'like', 'sensors/%')->get();
 ```
+
+## Scaling
+
+One process per connection is enough for most applications. When it cannot keep up, start more of them, or run the command on several servers:
+
+```php
+'connections' => [
+    'default' => [
+        'processes' => 4,  // MQTT_PROCESSES: processes on each server
+        'shared' => true,  // MQTT_SHARED: servers share the messages
+    ],
+],
+```
+
+| | One server | Several servers |
+|---|---|---|
+| `processes` 1 | Receives every message | Each server receives every message |
+| `processes` 4 | The 4 processes share the messages | Each server receives every message, shared by its 4 processes |
+| `processes` 4, `shared` true | The 4 processes share the messages | All processes of all servers share the messages |
+
+With one process on several servers and without `shared`, give each server its own `clientId`, because a broker disconnects the first client when a second one uses the same ID.
+
+Sharing uses the shared subscriptions of your broker (`$share/...`), which Mosquitto, EMQX, HiveMQ and AWS IoT Core support. It changes what you can expect:
+
+- Messages can be handled out of order.
+- Messages that are sent while no process is connected are lost. A process that is killed can lose the messages it was handling.
+- Retained messages are not sent when a process connects.
+
+The group is named after `app.name`, `app.env` and the connection. Two applications with the same name on one broker would take each other's messages, so set `shared` to a name of your own there, such as `'shared' => 'billing'`.
+
+Slow listeners block a process. Extend `MqttListener` or implement `ShouldQueue` so that the queue does the work, and add processes only when receiving itself is too slow. The dashboard shows every server and process under its connection.
 
 ## Operating
 
@@ -711,7 +742,7 @@ php artisan tinker
 
 1. **Monitor memory via dashboard:**
    - Go to `http://your-app.test/mqtt-broadcast`
-   - Check "Memory Usage" card
+   - Open the list of servers under a connection to see the memory of each process
 
 2. **Adjust memory limit:**
 ```php
@@ -724,7 +755,7 @@ php artisan tinker
 
 3. **Enable auto-restart:**
    - Already enabled by default
-   - Supervisor will gracefully restart when memory exceeds limit
+   - Only the process above the limit is replaced
 
 ### 📚 More Help
 
@@ -997,10 +1028,7 @@ MQTT_JOB_QUEUE=mqtt-high-volume
 MQTT_LISTENER_QUEUE=mqtt-processing
 ```
 
-3. **Scale queue workers:**
-```bash
-php artisan queue:work --queue=mqtt-high-volume --processes=4
-```
+3. **Run more queue workers** for these queues, and more processes per connection: see [Scaling](#scaling).
 
 4. **Disable logging** if not needed:
 ```env

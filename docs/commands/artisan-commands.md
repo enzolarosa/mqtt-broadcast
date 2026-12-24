@@ -11,7 +11,7 @@ All commands are registered conditionally via `MqttBroadcastServiceProvider::reg
 The commands are intentionally thin — they delegate all heavy lifting to the supervisor and repository layers:
 
 - **InstallCommand** — orchestrates `vendor:publish` for three tags and registers the service provider in the application bootstrap file.
-- **MqttBroadcastCommand** — the main entry point. Creates `MasterSupervisor` + N `BrokerSupervisor` instances and enters a blocking monitor loop.
+- **MqttBroadcastCommand** — the main entry point. Creates `MasterSupervisor` + N `SupervisorProcess` instances and enters a blocking monitor loop. Each `SupervisorProcess` runs the hidden command `mqtt-broadcast:supervisor` in a process of its own.
 - **MqttBroadcastTerminateCommand** — sends `SIGTERM` to running supervisor processes and cleans up database/cache state.
 - **MqttBroadcastTestCommand** — one-shot synchronous publish to verify broker connectivity.
 
@@ -82,8 +82,8 @@ Starts the supervisor system as a blocking foreground process:
 6. **Master creation**: `new MasterSupervisor($masterName, $masterRepository)` — only two constructor args, no config injection.
 7. **Output callback setup**:
    - Master: `$master->setOutput(function ($type, $line) { $this->output->writeln($line); })` — the `$type` parameter is received but **not used** by this callback. The master's output is written verbatim.
-   - Broker supervisors: each gets a closure that prefixes with the connection name: `"[$connection] $line"`. The `$type` parameter is also unused. This means all output from a broker supervisor is visually tagged with its connection name.
-8. **Broker creation loop**: For each connection, generates a name via `$brokerRepository->generateName()` (not `ProcessIdentifier::generateName()`), creates a `BrokerSupervisor` with 5 constructor arguments (name, connection, repository, factory, output callback), and adds it to the master via `$master->addSupervisor()`.
+   - Processes: they write to the same console directly, and prefix each line with the connection name: `"[$connection] $line"`.
+8. **Process creation loop**: Deletes the records of killed processes on this machine. For each connection, creates `processes` instances of `SupervisorProcess`, each with a name from `$brokerRepository->generateName()`, and adds them to the master via `$master->addSupervisor()`. The master starts them in its first loop and starts them again when they exit, after 1 second at first and up to 60 seconds when they keep failing.
 9. **Startup display**: `$this->components->info()` with broker count + environment, then `$this->line('Brokers: '.implode(', ', $connections))`.
 10. **SIGINT handler**: `pcntl_async_signals(true)` enables async signal dispatch, then `pcntl_signal(SIGINT, ...)` registers a handler that writes a blank line, displays "Shutting down...", and calls `$master->terminate()`. The handler **returns** the result of `terminate()`, but this return value is discarded by the signal dispatch mechanism.
 11. **Blocking monitor**: `$master->monitor()` — enters the infinite 1-second tick loop. This call never returns under normal operation. The `handle()` method has no explicit return statement after `monitor()`, so if `monitor()` ever did return, PHP would implicitly return `null` (not `0` / `SUCCESS`). Since `monitor()` is documented to never return, this is not a bug but it means the exit code of the command would be undefined in that edge case.
@@ -103,8 +103,8 @@ Gracefully terminates running supervisor processes:
 1. Reads optional `{broker}` argument via `$this->argument('broker')` — returns `null` if not provided.
 2. Gets hostname via `ProcessIdentifier::hostname()` (slugified via `Str::slug(gethostname())`).
 3. Loads all brokers from `$brokerRepository->all()` and keeps those whose `name` is the current hostname plus a token.
-4. If a specific broker was requested, further filters by `connection` property. If this results in an empty collection, warns and returns `SUCCESS` (not `FAILURE` — missing target is not an error).
-5. Extracts unique PIDs. Multiple broker records can share the same PID (one process manages multiple connections), so terminating one broker stops every connection of that process.
+4. If a specific connection was requested, keeps only its processes, which the master supervisor then starts again. If there are none, warns and returns `SUCCESS` (not `FAILURE` — missing target is not an error).
+5. Extracts unique PIDs. Without an argument the PID of the master supervisor comes first, so that it does not start the others again.
 6. Checks with `ProcessIdentifier::isSupervisor()` that each PID still runs `mqtt-broadcast`. The PID of a killed supervisor can belong to an unrelated program later, which must not be signalled.
 7. Deletes the broker records, then sends `SIGTERM` to the PIDs that are supervisors.
 8. Removes the master cache entry of this machine if no supervisor is running. A running supervisor removes its own entry when it stops.
@@ -219,7 +219,7 @@ flowchart TD
     I --> J{All valid?}
     J -- No --> K[Show ALL errors + exit FAILURE]
     J -- Yes --> L[Create MasterSupervisor]
-    L --> M[Create BrokerSupervisors with output callbacks]
+    L --> M[Create a SupervisorProcess per process]
     M --> N[Register SIGINT handler]
     N --> O["master.monitor() — blocking loop"]
 ```
@@ -289,16 +289,16 @@ flowchart TD
 sequenceDiagram
     participant Cmd as MqttBroadcastCommand
     participant Master as MasterSupervisor
-    participant Broker as BrokerSupervisor
+    participant Broker as mqtt-broadcast:supervisor
 
     Cmd->>Master: setOutput(fn($type, $line) => writeln($line))
     Note over Master: Output callback ignores $type
 
     loop Each connection
-        Cmd->>Broker: new BrokerSupervisor(..., fn($type, $line) => writeln("[$conn] $line"))
+        Master->>Broker: proc_open()
         Note over Broker: Output prefixed with [connection_name]
     end
 
-    Broker->>Cmd: "[$conn] Connected to broker"
+    Broker->>Broker: writes "[$conn] Connected" to the console
     Master->>Cmd: "Master supervisor started"
 ```

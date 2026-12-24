@@ -35,13 +35,15 @@ afterEach(function () {
  * Expected: Second command should fail with clear warning
  */
 test('command fails if master supervisor already running on this machine', function () {
+    $running = proc_open([PHP_BINARY, '-r', 'echo "ready"; sleep(30);', '--', 'mqtt-broadcast'], [1 => ['pipe', 'w']], $pipes);
+    fread($pipes[1], 5);
+
     // Setup: Create a master supervisor entry (simulate already running)
     $masterRepo = new MasterSupervisorRepository();
     $masterName = ProcessIdentifier::masterName();
 
     $masterRepo->update($masterName, [
-        'pid' => posix_getppid(),
-        'updated_at' => now()->getTimestamp(),
+        'pid' => proc_get_status($running)['pid'],
         'status' => 'running',
         'supervisors' => 0,
     ]);
@@ -53,6 +55,8 @@ test('command fails if master supervisor already running on this machine', funct
     $this->artisan('mqtt-broadcast')
         ->expectsOutputToContain('A master supervisor is already running on this machine.')
         ->assertExitCode(1);
+
+    proc_terminate($running, SIGKILL);
 });
 
 /**

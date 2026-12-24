@@ -34,7 +34,7 @@ class MqttBroadcastTerminateCommand extends Command
      *
      * Terminates MQTT Broadcast supervisor processes:
      * - Without argument: terminates ALL brokers on this machine
-     * - With argument: terminates only specified broker
+     * - With argument: terminates the processes of one broker, which the master starts again
      * - Sends SIGTERM signal for graceful shutdown
      * - Cleans up both broker DB records and master cache state
      * - Continues on errors (best-effort cleanup)
@@ -65,14 +65,17 @@ class MqttBroadcastTerminateCommand extends Command
             }
         }
 
-        if ($brokers->isEmpty()) {
+        // The master goes first, or it would start the others again
+        $master = $targetBroker ? null : ($masterRepository->find(ProcessIdentifier::masterName())['pid'] ?? null);
+
+        if ($brokers->isEmpty() && $master === null) {
             $this->components->info('No processes to terminate.');
 
             return Command::SUCCESS;
         }
 
         // Records of a killed process stay behind, and their PID may be reused by now
-        [$running, $stopped] = $brokers->pluck('pid')->unique()
+        [$running, $stopped] = $brokers->pluck('pid')->prepend($master)->filter()->unique()
             ->partition(fn (int $pid) => ProcessIdentifier::isSupervisor($pid));
 
         $brokers->each(fn ($broker) => $brokerRepository->delete($broker->name));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace enzolarosa\MqttBroadcast\Repositories;
 
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
+use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -35,6 +36,16 @@ class BrokerRepository
 
                 return [$connection => collect(BrokerProcess::STATES)->first(fn (string $state) => $states->contains($state), 'not_started')];
             });
+    }
+
+    /**
+     * Delete the records of processes on this machine that were killed.
+     */
+    public function deleteKilled(): void
+    {
+        $this->all()
+            ->filter(fn (BrokerProcess $process) => $process->host() === ProcessIdentifier::hostname() && ! ProcessIdentifier::isSupervisor($process->pid))
+            ->each(fn (BrokerProcess $process) => $this->delete($process->name));
     }
 
     /**
@@ -121,10 +132,10 @@ class BrokerRepository
      *
      * @param  string  $name  Broker name
      */
-    public function touch(string $name): void
+    public function touch(string $name, ?float $memoryMb = null): void
     {
         BrokerProcess::where('name', $name)
-            ->update(['last_heartbeat_at' => now()]);
+            ->update(['last_heartbeat_at' => now(), 'memory_mb' => $memoryMb]);
     }
 
     /**

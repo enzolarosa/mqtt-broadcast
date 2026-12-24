@@ -43,7 +43,7 @@ class ProcessIdentifier
             ? explode("\0", (string) file_get_contents("/proc/{$pid}/cmdline"))
             : explode(' ', mb_trim((string) shell_exec("ps -o command= -p {$pid} 2>/dev/null")));
 
-        return in_array('mqtt-broadcast', $arguments, true);
+        return array_intersect(['mqtt-broadcast', 'mqtt-broadcast:supervisor'], $arguments) !== [];
     }
 
     /**

@@ -6,12 +6,17 @@ namespace enzolarosa\MqttBroadcast\Supervisors;
 
 use Closure;
 use enzolarosa\MqttBroadcast\Contracts\Pausable;
+use enzolarosa\MqttBroadcast\Contracts\Restartable;
 use enzolarosa\MqttBroadcast\Contracts\Terminable;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
+use enzolarosa\MqttBroadcast\ListensForSignals;
 use enzolarosa\MqttBroadcast\MqttBroadcast;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
+use enzolarosa\MqttBroadcast\Support\MessageLog;
+use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Exception;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use PhpMqtt\Client\Contracts\MqttClient as MqttClientContract;
 use PhpMqtt\Client\MqttClient;
@@ -26,14 +31,16 @@ use Throwable;
  * - Heartbeat updates for health monitoring
  * - Graceful pause/resume/termination
  *
- * The supervisor is designed to be called by MasterSupervisor in a monitoring loop.
+ * It runs in a process of its own, started by MasterSupervisor.
  * Exceptions are caught and passed to the output callback, allowing the caller
  * to decide on error reporting/logging strategy (no automatic report() calls).
  *
  * @see MasterSupervisor
  */
-class BrokerSupervisor implements Pausable, Terminable
+class BrokerSupervisor implements Pausable, Restartable, Terminable
 {
+    use ListensForSignals;
+
     /**
      * The MQTT client instance.
      */
@@ -43,6 +50,18 @@ class BrokerSupervisor implements Pausable, Terminable
      * Indicates if the supervisor is currently working.
      */
     protected bool $working = true;
+
+    /**
+     * Exit code of the process, once it has to stop.
+     */
+    protected ?int $exitCode = null;
+
+    /**
+     * Seconds to listen in one pass. Zero returns as soon as nothing arrives.
+     */
+    protected float $listenFor = 0;
+
+    protected MessageLog $log;
 
     /**
      * Number of consecutive connection failures.
@@ -133,12 +152,11 @@ class BrokerSupervisor implements Pausable, Terminable
         // Validate configuration values
         $this->validateReconnectionConfig();
 
-        // Initialize memory manager (monitoring only, no auto-restart)
-        // The MasterSupervisor handles broker lifecycle decisions
         $this->memoryManager = new MemoryManager(
             output: fn (string $type, string $message) => $this->output($type, "[$this->brokerName] $message"),
-            onRestart: null // BrokerSupervisor doesn't auto-restart, only logs
+            onRestart: fn () => $this->restart()
         );
+        $this->log = new MessageLog;
 
         // Register this broker in the database
         // This ensures the broker is tracked for health monitoring and terminate commands
@@ -147,9 +165,42 @@ class BrokerSupervisor implements Pausable, Terminable
     }
 
     /**
+     * Listen until the process has to stop.
+     *
+     * @return int The exit code
+     */
+    public function run(): int
+    {
+        $this->listenForSignals();
+        // Ctrl+C reaches this process too, but the master supervisor decides when it stops
+        pcntl_signal(SIGINT, SIG_IGN);
+        $this->listenFor = 1;
+        $parent = posix_getppid();
+
+        while (true) {
+            $startedAt = microtime(true);
+            $this->processPendingSignals();
+
+            // Without its parent nothing would stop this process
+            if ($this->exitCode === null && posix_getppid() !== $parent) {
+                $this->terminate();
+            }
+
+            if ($this->exitCode !== null) {
+                return $this->exitCode;
+            }
+
+            $this->working ? $this->monitor() : $this->heartbeat();
+
+            // Paused, or waiting to connect again
+            usleep((int) max(0, 1_000_000 * (1 - (microtime(true) - $startedAt))));
+        }
+    }
+
+    /**
      * Monitor this broker supervisor.
      *
-     * Called by MasterSupervisor in the main loop.
+     * One pass of the loop.
      * Handles connection, message processing, and heartbeat updates.
      * Implements exponential backoff retry logic for connection failures.
      */
@@ -159,8 +210,9 @@ class BrokerSupervisor implements Pausable, Terminable
             return;
         }
 
-        // Periodic memory management (GC and monitoring)
-        $this->memoryManager->tick();
+        if (! $this->memoryManager->tick()) {
+            return;
+        }
 
         // Handle connection phase with retry logic
         if (! $this->client || ! $this->client->isConnected()) {
@@ -185,7 +237,8 @@ class BrokerSupervisor implements Pausable, Terminable
         // Handle message processing and heartbeat
         try {
             $this->receiveMessages($this->client);
-            $this->repository->touch($this->brokerName);
+            $this->log->flush();
+            $this->heartbeat();
         } catch (Throwable $e) {
             // Operational error (not connection) - log and attempt reconnect
             $this->output('error', sprintf('[%d] %s', $e->getCode(), $e->getMessage()));
@@ -239,8 +292,19 @@ class BrokerSupervisor implements Pausable, Terminable
 
         $this->disconnect();
 
+        $this->log->flush();
+        $this->exitCode = $status;
+
         // Remove broker record from database
         $this->repository->delete($this->brokerName);
+    }
+
+    /**
+     * Stop this process. The master supervisor starts a new one.
+     */
+    public function restart(): void
+    {
+        $this->terminate();
     }
 
     /**
@@ -254,11 +318,11 @@ class BrokerSupervisor implements Pausable, Terminable
     }
 
     /**
-     * Prove that a paused supervisor is alive.
+     * Prove that the supervisor is alive.
      */
     public function heartbeat(): void
     {
-        $this->repository->touch($this->brokerName);
+        $this->repository->touch($this->brokerName, $this->memoryManager->getMemoryStats()['current_mb']);
     }
 
     protected function disconnect(): void
@@ -311,7 +375,12 @@ class BrokerSupervisor implements Pausable, Terminable
         do {
             $receivedBytes = $client->getReceivedBytes();
             $client->loopOnce($startedAt);
-        } while ($client->getReceivedBytes() > $receivedBytes && microtime(true) - $startedAt < 0.5);
+            $idle = $client->getReceivedBytes() === $receivedBytes;
+
+            if ($idle && $this->listenFor > 0) {
+                usleep(20_000);
+            }
+        } while (microtime(true) - $startedAt < ($idle ? $this->listenFor : max($this->listenFor, 0.5)));
     }
 
     /**
@@ -337,6 +406,8 @@ class BrokerSupervisor implements Pausable, Terminable
 
                 // Terminate supervisor - process manager will restart if configured
                 $this->terminate(1);
+
+                return false;
             }
         }
 
@@ -434,9 +505,21 @@ class BrokerSupervisor implements Pausable, Terminable
     {
         $this->output('info', "Connecting to broker: {$this->connection}...");
 
-        $this->client = $this->clientFactory->create($this->connection);
+        $config = config("mqtt-broadcast.connections.{$this->connection}");
+        $group = $this->group($config);
+        $clientId = $config['clientId'] ?? null;
 
-        $connectionInfo = $this->clientFactory->getConnectionSettings($this->connection);
+        // The broker keeps sending to the session of a process that is gone, so a session
+        // is only kept when exactly one process can come back for it
+        $cleanSession = $group !== null || ! $clientId ? true : null;
+
+        if ($group !== null && $clientId) {
+            $clientId = "{$clientId}-{$this->brokerName}";
+        }
+
+        $this->client = $this->clientFactory->create($this->connection, $clientId);
+
+        $connectionInfo = $this->clientFactory->getConnectionSettings($this->connection, $cleanSession);
 
         // Registered before connecting: the broker can send queued messages before
         // it confirms the subscription, and a subscription callback would miss them
@@ -454,17 +537,43 @@ class BrokerSupervisor implements Pausable, Terminable
         $this->output('info', '✓ Connected successfully');
 
         // Get subscription configuration
-        $config = config("mqtt-broadcast.connections.{$this->connection}");
         $prefix = $config['prefix'] ?? '';
         $qos = $config['qos'] ?? 0;
 
         // Subscribe to all topics under prefix
         $topic = $prefix === '' ? '#' : $prefix.'#';
 
+        if ($group !== null) {
+            $topic = "\$share/{$group}/{$topic}";
+        }
+
         $this->client->subscribe($topic, null, $qos);
 
         $this->output('info', sprintf('✓ Subscribed to topic: %s (QoS: %d)', $topic, $qos));
         $this->output('info', '✓ Ready to receive messages');
+    }
+
+    /**
+     * The group in which the broker sends each message to one process only.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    protected function group(array $config): ?string
+    {
+        // Null for a string that is not a boolean: the name of a group
+        $shared = filter_var($config['shared'] ?? false, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+
+        if ($shared === null) {
+            return $config['shared'];
+        }
+
+        if (! $shared && (int) ($config['processes'] ?? 1) <= 1) {
+            return null;
+        }
+
+        // Applications and environments that use the same broker must not take each other's messages,
+        // and neither must servers, unless they share them
+        return Str::slug(implode('-', [config('app.name'), config('app.env'), $this->connection, $shared ? '' : ProcessIdentifier::hostname()]));
     }
 
     /**
@@ -480,6 +589,10 @@ class BrokerSupervisor implements Pausable, Terminable
     protected function handleMessage(string $topic, string $message): void
     {
         $this->output('info', sprintf('📨 Message received on topic [%s] (%d bytes)', $topic, mb_strlen($message, '8bit')));
+
+        if (config('mqtt-broadcast.logs.enable')) {
+            $this->log->add($this->connection, $topic, $message);
+        }
 
         try {
             MqttBroadcast::received($topic, $message, $this->connection);
