@@ -11,6 +11,7 @@ use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Queue;
+use Throwable;
 
 class DashboardStatsController extends Controller
 {
@@ -23,10 +24,6 @@ class DashboardStatsController extends Controller
      * - Memory usage
      * - Queue pending jobs
      * - Master supervisor status
-     *
-     * @param  BrokerRepository  $brokerRepository
-     * @param  MasterSupervisorRepository  $masterRepository
-     * @return JsonResponse
      */
     public function index(
         BrokerRepository $brokerRepository,
@@ -56,7 +53,7 @@ class DashboardStatsController extends Controller
 
         try {
             $queuePending = Queue::size($queueName);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $queuePending = 0;
         }
 

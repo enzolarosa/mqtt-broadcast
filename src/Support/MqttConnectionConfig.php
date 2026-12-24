@@ -16,7 +16,8 @@ class MqttConnectionConfig
     /**
      * Create a new MqttConnectionConfig instance.
      *
-     * @param array<string, mixed> $config Raw configuration array
+     * @param  array<string, mixed>  $config  Raw configuration array
+     *
      * @throws MqttBroadcastException If validation fails
      */
     private function __construct(
@@ -39,8 +40,8 @@ class MqttConnectionConfig
     /**
      * Create configuration from connection name.
      *
-     * @param string $connection Connection name from config
-     * @return self
+     * @param  string  $connection  Connection name from config
+     *
      * @throws MqttBroadcastException If connection not found or invalid
      */
     public static function fromConnection(string $connection): self
@@ -62,9 +63,9 @@ class MqttConnectionConfig
     /**
      * Create configuration from array.
      *
-     * @param array<string, mixed> $config Configuration array
-     * @param string|null $connectionName Optional connection name for error messages
-     * @return self
+     * @param  array<string, mixed>  $config  Configuration array
+     * @param  string|null  $connectionName  Optional connection name for error messages
+     *
      * @throws MqttBroadcastException If validation fails
      */
     public static function fromArray(array $config, ?string $connectionName = null): self
@@ -254,7 +255,7 @@ class MqttConnectionConfig
      */
     private static function validateRequired(array $config, string $key, ?string $connection): void
     {
-        if (!isset($config[$key]) || $config[$key] === '' || $config[$key] === null) {
+        if (! isset($config[$key]) || $config[$key] === '' || $config[$key] === null) {
             throw MqttBroadcastException::connectionMissingConfiguration(
                 $connection ?? 'unknown',
                 $key
@@ -269,7 +270,7 @@ class MqttConnectionConfig
      */
     private static function validateHost(mixed $host, ?string $connection): string
     {
-        if (!is_string($host) || trim($host) === '') {
+        if (! is_string($host) || mb_trim($host) === '') {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has invalid host: must be non-empty string, got: %s',
@@ -289,7 +290,7 @@ class MqttConnectionConfig
      */
     private static function validatePort(mixed $port, ?string $connection): int
     {
-        if (!is_int($port) && !is_numeric($port)) {
+        if (! is_int($port) && ! is_numeric($port)) {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has invalid port: must be integer, got: %s',
@@ -321,7 +322,7 @@ class MqttConnectionConfig
      */
     private static function validateQos(mixed $qos, ?string $connection): int
     {
-        if (!is_int($qos) && !is_numeric($qos)) {
+        if (! is_int($qos) && ! is_numeric($qos)) {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has invalid qos: must be integer, got: %s',
@@ -353,7 +354,7 @@ class MqttConnectionConfig
      */
     private static function validateTimeout(mixed $timeout, ?string $connection): int
     {
-        if (!is_int($timeout) && !is_numeric($timeout)) {
+        if (! is_int($timeout) && ! is_numeric($timeout)) {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has invalid timeout: must be integer, got: %s',
@@ -385,7 +386,7 @@ class MqttConnectionConfig
      */
     private static function validateAliveInterval(mixed $interval, ?string $connection): int
     {
-        if (!is_int($interval) && !is_numeric($interval)) {
+        if (! is_int($interval) && ! is_numeric($interval)) {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has invalid alive_interval: must be integer, got: %s',
@@ -417,7 +418,7 @@ class MqttConnectionConfig
      */
     private static function validateAuthCredentials(array $config, ?string $connection): void
     {
-        if (empty($config['username']) || !is_string($config['username'])) {
+        if (empty($config['username']) || ! is_string($config['username'])) {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has auth enabled but missing or invalid username',
@@ -426,7 +427,7 @@ class MqttConnectionConfig
             );
         }
 
-        if (empty($config['password']) || !is_string($config['password'])) {
+        if (empty($config['password']) || ! is_string($config['password'])) {
             throw new MqttBroadcastException(
                 sprintf(
                     'Connection "%s" has auth enabled but missing or invalid password',

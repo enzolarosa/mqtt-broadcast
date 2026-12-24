@@ -18,10 +18,11 @@ class MqttClientFactory
      * Returns a configured but NOT connected client.
      * The caller is responsible for calling connect() when ready.
      *
-     * @param string $connection The connection name from config
-     * @param string|null $clientId Custom client ID (null = use config or generate UUID)
-     * @param bool|null $cleanSession Custom clean session (null = use config)
+     * @param  string  $connection  The connection name from config
+     * @param  string|null  $clientId  Custom client ID (null = use config or generate UUID)
+     * @param  bool|null  $cleanSession  Custom clean session (null = use config)
      * @return MqttClient Configured but not connected client
+     *
      * @throws MqttBroadcastException If connection config is not found or missing required keys
      */
     public function create(
@@ -40,8 +41,8 @@ class MqttClientFactory
      *
      * This is the preferred method as it uses type-safe, validated configuration.
      *
-     * @param MqttConnectionConfig $config Validated connection configuration
-     * @param string|null $clientId Custom client ID (null = use config or generate UUID)
+     * @param  MqttConnectionConfig  $config  Validated connection configuration
+     * @param  string|null  $clientId  Custom client ID (null = use config or generate UUID)
      * @return MqttClient Configured but not connected client
      */
     public function createFromConfig(
@@ -65,9 +66,10 @@ class MqttClientFactory
      *
      * This is useful when you need to call connect() manually with authentication.
      *
-     * @param string $connection The connection name from config
-     * @param bool|null $cleanSession Custom clean session (null = use config)
+     * @param  string  $connection  The connection name from config
+     * @param  bool|null  $cleanSession  Custom clean session (null = use config)
      * @return array{settings: ConnectionSettings|null, cleanSession: bool}
+     *
      * @throws MqttBroadcastException If connection config is not found
      */
     public function getConnectionSettings(string $connection, ?bool $cleanSession = null): array
@@ -83,8 +85,8 @@ class MqttClientFactory
      *
      * This is the preferred method as it uses type-safe, validated configuration.
      *
-     * @param MqttConnectionConfig $config Validated connection configuration
-     * @param bool|null $cleanSession Custom clean session (null = use config)
+     * @param  MqttConnectionConfig  $config  Validated connection configuration
+     * @param  bool|null  $cleanSession  Custom clean session (null = use config)
      * @return array{settings: ConnectionSettings|null, cleanSession: bool}
      */
     public function getConnectionSettingsFromConfig(
@@ -92,7 +94,7 @@ class MqttClientFactory
         ?bool $cleanSession = null
     ): array {
         // If no auth, return null settings
-        if (!$config->requiresAuth()) {
+        if (! $config->requiresAuth()) {
             return [
                 'settings' => null,
                 'cleanSession' => false,

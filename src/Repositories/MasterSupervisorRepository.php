@@ -6,6 +6,9 @@ namespace enzolarosa\MqttBroadcast\Repositories;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use ReflectionClass;
+use ReflectionException;
+use Throwable;
 
 /**
  * Repository for master supervisor state persistence.
@@ -123,9 +126,9 @@ class MasterSupervisorRepository
         }
 
         $connection = $store->connection();
-        $fullPrefix = $store->getPrefix() . $prefix;
+        $fullPrefix = $store->getPrefix().$prefix;
 
-        $keys = $connection->keys($fullPrefix . '*');
+        $keys = $connection->keys($fullPrefix.'*');
 
         return array_map(function ($key) use ($store) {
             return str_replace($store->getPrefix(), '', $key);
@@ -144,7 +147,7 @@ class MasterSupervisorRepository
         }
 
         $directory = $store->getDirectory();
-        $files = glob($directory . '/*');
+        $files = glob($directory.'/*');
 
         $keys = [];
         foreach ($files as $file) {
@@ -181,7 +184,7 @@ class MasterSupervisorRepository
 
         // Use reflection to access the storage array
         try {
-            $reflection = new \ReflectionClass($store);
+            $reflection = new ReflectionClass($store);
             $property = $reflection->getProperty('storage');
             $property->setAccessible(true);
             $storage = $property->getValue($store);
@@ -191,7 +194,7 @@ class MasterSupervisorRepository
             return array_filter($keys, function ($key) use ($prefix) {
                 return str_starts_with($key, $prefix);
             });
-        } catch (\ReflectionException $e) {
+        } catch (ReflectionException $e) {
             return [];
         }
     }
@@ -214,10 +217,10 @@ class MasterSupervisorRepository
 
         // Laravel file cache format: expiration + serialized data
         try {
-            $data = unserialize(substr($contents, 10));
+            $data = unserialize(mb_substr($contents, 10));
 
             return $data['key'] ?? null;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Log warning for corrupted cache files but continue gracefully
             logger()->warning('Failed to deserialize cache file', [
                 'file' => basename($file),

@@ -31,9 +31,9 @@ use Throwable;
  * 4. Persists current state to repository
  * 5. Sleeps for 1 second
  *
- * @see \enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor
+ * @see BrokerSupervisor
  */
-class MasterSupervisor implements Terminable, Pausable, Restartable
+class MasterSupervisor implements Pausable, Restartable, Terminable
 {
     use ListensForSignals;
 
@@ -150,17 +150,6 @@ class MasterSupervisor implements Terminable, Pausable, Restartable
     }
 
     /**
-     * Monitor all active supervisors.
-     *
-     * Calls monitor() on each supervisor to handle connection,
-     * message processing, and heartbeat updates.
-     */
-    protected function monitorSupervisors(): void
-    {
-        $this->supervisors->each(fn (BrokerSupervisor $supervisor) => $supervisor->monitor());
-    }
-
-    /**
      * Persist the current state to the repository.
      *
      * Saves:
@@ -274,19 +263,6 @@ class MasterSupervisor implements Terminable, Pausable, Restartable
     }
 
     /**
-     * Output a message via the callback.
-     *
-     * @param  string  $type  Message type (info, error, etc.)
-     * @param  string  $line  Message content
-     */
-    protected function output(string $type, string $line): void
-    {
-        if ($this->output) {
-            call_user_func($this->output, $type, $line);
-        }
-    }
-
-    /**
      * Get the master supervisor name.
      *
      * @return string The supervisor name
@@ -314,5 +290,29 @@ class MasterSupervisor implements Terminable, Pausable, Restartable
     public function isWorking(): bool
     {
         return $this->working;
+    }
+
+    /**
+     * Monitor all active supervisors.
+     *
+     * Calls monitor() on each supervisor to handle connection,
+     * message processing, and heartbeat updates.
+     */
+    protected function monitorSupervisors(): void
+    {
+        $this->supervisors->each(fn (BrokerSupervisor $supervisor) => $supervisor->monitor());
+    }
+
+    /**
+     * Output a message via the callback.
+     *
+     * @param  string  $type  Message type (info, error, etc.)
+     * @param  string  $line  Message content
+     */
+    protected function output(string $type, string $line): void
+    {
+        if ($this->output) {
+            call_user_func($this->output, $type, $line);
+        }
     }
 }

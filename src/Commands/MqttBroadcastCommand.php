@@ -7,11 +7,12 @@ namespace enzolarosa\MqttBroadcast\Commands;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
-use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
 use enzolarosa\MqttBroadcast\Supervisors\MasterSupervisor;
+use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Console\Command;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Throwable;
 
 #[AsCommand(name: 'mqtt-broadcast', description: 'Start MQTT Broadcast supervisors')]
 class MqttBroadcastCommand extends Command
@@ -81,7 +82,7 @@ class MqttBroadcastCommand extends Command
         foreach ($connections as $connection) {
             try {
                 $clientFactory->create($connection);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $validationErrors[$connection] = $e->getMessage();
             }
         }

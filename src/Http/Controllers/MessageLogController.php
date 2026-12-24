@@ -21,9 +21,6 @@ class MessageLogController extends Controller
      * - Order by created_at desc
      *
      * Only works if logging is enabled in config.
-     *
-     * @param  Request  $request
-     * @return JsonResponse
      */
     public function index(Request $request): JsonResponse
     {
@@ -82,9 +79,6 @@ class MessageLogController extends Controller
 
     /**
      * Get details for a specific message.
-     *
-     * @param  int  $id
-     * @return JsonResponse
      */
     public function show(int $id): JsonResponse
     {
@@ -120,8 +114,6 @@ class MessageLogController extends Controller
      * Get available topics.
      *
      * Returns list of unique topics with message counts.
-     *
-     * @return JsonResponse
      */
     public function topics(): JsonResponse
     {
@@ -181,8 +173,8 @@ class MessageLogController extends Controller
             ? json_encode(json_decode($message), JSON_UNESCAPED_SLASHES)
             : $message;
 
-        if (strlen($preview) > 100) {
-            return substr($preview, 0, 100).'...';
+        if (mb_strlen($preview) > 100) {
+            return mb_substr($preview, 0, 100).'...';
         }
 
         return $preview;

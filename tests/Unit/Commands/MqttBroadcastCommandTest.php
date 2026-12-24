@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
-use enzolarosa\MqttBroadcast\Models\BrokerProcess;
-use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;

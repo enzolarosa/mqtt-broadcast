@@ -21,7 +21,6 @@ beforeEach(function () {
  * HEALTH CHECK ENDPOINT TESTS
  * ============================================================================
  */
-
 test('health endpoint returns 200 when brokers are active', function () {
     // Create active broker (heartbeat within 2 minutes)
     BrokerProcess::create([

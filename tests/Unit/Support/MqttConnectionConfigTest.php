@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use enzolarosa\MqttBroadcast\Exceptions\MqttBroadcastException;
 use enzolarosa\MqttBroadcast\Support\MqttConnectionConfig;
 

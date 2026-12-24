@@ -73,7 +73,7 @@ return [
 
     'path' => env('MQTT_BROADCAST_PATH', 'mqtt-broadcast'),
     'domain' => env('MQTT_BROADCAST_DOMAIN', null),
-    'middleware' => ['web', \enzolarosa\MqttBroadcast\Http\Middleware\Authorize::class],
+    'middleware' => ['web', enzolarosa\MqttBroadcast\Http\Middleware\Authorize::class],
 
     /*
     |--------------------------------------------------------------------------

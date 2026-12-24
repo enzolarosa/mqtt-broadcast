@@ -11,6 +11,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use JsonException;
 
 abstract class MqttListener implements ListenerInterface, ShouldQueue
 {
@@ -51,11 +52,11 @@ abstract class MqttListener implements ListenerInterface, ShouldQueue
         // For non-JSON messages, listen to MqttMessageReceived event directly
         try {
             $obj = json_decode($message, false, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
+        } catch (JsonException $e) {
             logger()->warning('Invalid JSON in MQTT message', [
                 'broker' => $broker,
                 'topic' => $topic,
-                'message' => substr($message, 0, 200), // First 200 chars to avoid log flooding
+                'message' => mb_substr($message, 0, 200), // First 200 chars to avoid log flooding
                 'error' => $e->getMessage(),
             ]);
 

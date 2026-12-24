@@ -44,7 +44,6 @@ afterEach(function () {
  * AUTHORIZATION MIDDLEWARE TESTS
  * ============================================================================
  */
-
 test('authorize middleware allows access in local environment', function () {
     $this->app['env'] = 'local';
 
@@ -76,7 +75,7 @@ test('authorize middleware allows access in production with custom gate', functi
 test('authorize middleware can check user permissions', function () {
     $this->app['env'] = 'production';
 
-    $user = new \Illuminate\Auth\GenericUser(['email' => 'admin@example.com']);
+    $user = new Illuminate\Auth\GenericUser(['email' => 'admin@example.com']);
 
     Gate::define('viewMqttBroadcast', function ($checkedUser = null) {
         if ($checkedUser === null) {
@@ -96,7 +95,7 @@ test('authorize middleware can check user permissions', function () {
 test('authorize middleware denies unauthorized users', function () {
     $this->app['env'] = 'production';
 
-    $user = new \Illuminate\Auth\GenericUser(['email' => 'unauthorized@example.com']);
+    $user = new Illuminate\Auth\GenericUser(['email' => 'unauthorized@example.com']);
 
     Gate::define('viewMqttBroadcast', function ($checkedUser = null) {
         if ($checkedUser === null) {

@@ -19,9 +19,6 @@ class BrokerController extends Controller
      * - Status (active/stale based on heartbeat)
      * - Uptime calculation
      * - Message count (if logging enabled)
-     *
-     * @param  BrokerRepository  $brokerRepository
-     * @return JsonResponse
      */
     public function index(BrokerRepository $brokerRepository): JsonResponse
     {
@@ -70,10 +67,6 @@ class BrokerController extends Controller
 
     /**
      * Get details for a specific broker.
-     *
-     * @param  int  $id
-     * @param  BrokerRepository  $brokerRepository
-     * @return JsonResponse
      */
     public function show(int $id, BrokerRepository $brokerRepository): JsonResponse
     {
@@ -150,8 +143,8 @@ class BrokerController extends Controller
             return null;
         }
 
-        if (strlen($message) > 100) {
-            return substr($message, 0, 100).'...';
+        if (mb_strlen($message) > 100) {
+            return mb_substr($message, 0, 100).'...';
         }
 
         return $message;

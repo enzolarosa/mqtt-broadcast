@@ -21,10 +21,6 @@ class HealthController extends Controller
      * load balancers, and Kubernetes health checks.
      *
      * Returns HTTP 200 if healthy, 503 if unhealthy.
-     *
-     * @param  BrokerRepository  $brokerRepository
-     * @param  MasterSupervisorRepository  $masterRepository
-     * @return JsonResponse
      */
     public function check(
         BrokerRepository $brokerRepository,
@@ -85,7 +81,6 @@ class HealthController extends Controller
      * Extract master supervisor data for response.
      *
      * @param  mixed  $masterSupervisor
-     * @return array|null
      */
     protected function getMasterSupervisorData($masterSupervisor): ?array
     {
@@ -111,7 +106,6 @@ class HealthController extends Controller
      * Check memory status against configured threshold.
      *
      * @param  mixed  $masterSupervisor
-     * @return array
      */
     protected function checkMemoryStatus($masterSupervisor): array
     {
