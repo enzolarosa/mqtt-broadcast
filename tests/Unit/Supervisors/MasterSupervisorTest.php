@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
 use enzolarosa\MqttBroadcast\Supervisors\MasterSupervisor;

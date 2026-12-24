@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  * Handles CRUD operations for MQTT broker records in the database.
  * Inspired by Laravel Horizon's repository pattern.
  *
- * @see \enzolarosa\MqttBroadcast\Models\BrokerProcess
+ * @see BrokerProcess
  */
 class BrokerRepository
 {
