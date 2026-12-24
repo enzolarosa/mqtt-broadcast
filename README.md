@@ -571,6 +571,35 @@ php artisan mqtt-broadcast:continue  # connect again
 
 `pause` and `continue` act on the supervisor of the machine where you run them. The broker keeps the messages that arrive during a pause only if the connection has a fixed `clientId`, `clean_session` is off and both sides use QoS 1 or 2. Other messages are lost.
 
+### Alerts
+
+```env
+MQTT_ALERT_MAIL=ops@example.com,oncall@example.com
+MQTT_ALERT_SLACK=https://hooks.slack.com/services/...
+```
+
+You get one message when a problem starts, and one when a connection or topic is back:
+
+- **Lost connection**: no heartbeat for two minutes, or no process.
+- **Failed messages**: messages that could not be published. The next alert comes after 15 minutes without a failure.
+- **Silent topic**: no message for the minutes that you set in `config/mqtt-broadcast.php`. This works without the message log.
+
+```php
+'alerts' => [
+    'silent' => [
+        'default' => ['machines/+/status' => 5], // connection => [full topic => minutes]
+    ],
+],
+```
+
+A wildcard watches every topic that matches it, from its first message on. Restart `mqtt-broadcast` after you change the list.
+
+The check runs every minute in [Laravel's scheduler](https://laravel.com/docs/scheduling#running-the-scheduler), so the scheduler has to run. A problem must last for a minute, so a short restart does not cause an alert. Send a test with `php artisan mqtt-broadcast:alert --test`.
+
+For other channels, such as SMS or WhatsApp, listen to `enzolarosa\MqttBroadcast\Events\AlertTriggered`. It has a list of `problems` and a list of `recovered` sentences.
+
+An alert cannot be sent when the whole server or its scheduler is down. An uptime monitor covers that:
+
 Point your uptime monitor to `/mqtt-broadcast/api/health`. It answers 200, or 503 when a connection is down, and needs no login. Details are only shown to users who can open the dashboard.
 
 ## Testing

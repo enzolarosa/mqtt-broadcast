@@ -134,6 +134,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Alerts
+    |--------------------------------------------------------------------------
+    |
+    | Tells you when a connection is lost, when messages cannot be published and
+    | when a topic goes silent. Laravel's scheduler has to run. Send a test with
+    | "php artisan mqtt-broadcast:alert --test".
+    |
+    */
+
+    'alerts' => [
+        // One or more addresses, separated by commas
+        'mail' => env('MQTT_ALERT_MAIL'),
+
+        // The URL of an incoming webhook
+        'slack' => env('MQTT_ALERT_SLACK'),
+
+        // Minutes without a message, per connection and full topic. A wildcard
+        // watches every topic that matches it and that had a message before.
+        'silent' => [
+            // 'default' => [
+            //     'machines/+/status' => 5,
+            // ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | ADVANCED OPTIONS
     |--------------------------------------------------------------------------
     |

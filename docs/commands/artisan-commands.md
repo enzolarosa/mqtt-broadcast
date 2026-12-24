@@ -92,6 +92,10 @@ Starts the supervisor system as a blocking foreground process:
 
 Lists the state of every connection. Exit code 0 means running, 1 paused and 2 not running.
 
+### mqtt-broadcast:alert
+
+Sends alerts about lost connections, failed messages and silent topics. The package schedules it every minute when `alerts` is configured or `AlertTriggered` has a listener. `--test` sends a test alert.
+
 ### mqtt-broadcast:pause and mqtt-broadcast:continue
 
 Signal the master supervisor of this machine (`SIGUSR2` and `SIGCONT`). A paused supervisor disconnects from its brokers and keeps its heartbeat. Both return exit code 1 when no supervisor runs on this machine.

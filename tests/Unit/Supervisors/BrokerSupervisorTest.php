@@ -676,7 +676,7 @@ class BrokerSupervisorTest extends TestCase
 
         // Simulate connection failures over time
         $supervisor->monitor(); // First failure at t=0
-        sleep(1);
+        usleep(1_100_000); // just past the 1s retry delay
         $supervisor->monitor(); // Second failure at t=1
 
         // This should trigger terminate because we've been failing for > 2 seconds

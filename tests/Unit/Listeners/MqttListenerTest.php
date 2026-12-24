@@ -43,3 +43,9 @@ test('a listener only receives its own topic and connection', function () {
 
     expect($listener->received)->toBe(['app/sensors/1']);
 });
+
+test('a config from an older version without a listener queue uses the default queue', function () {
+    config(['mqtt-broadcast.queue' => ['name' => null]]);
+
+    expect(recordingListener()->viaQueue())->toBe('default');
+});

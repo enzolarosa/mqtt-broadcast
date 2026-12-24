@@ -25,7 +25,8 @@ abstract class MqttListener implements ListenerInterface, ShouldQueue
 
     public function viaQueue(): string
     {
-        return config('mqtt-broadcast.queue.listener');
+        // A config that was published by an older version does not have this key
+        return config('mqtt-broadcast.queue.listener') ?? 'default';
     }
 
     public function handle(MqttMessageReceived $event): void

@@ -9,6 +9,7 @@ use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
@@ -143,4 +144,14 @@ test('it stops on a signal, after the received messages are stored', function ()
     expect($this->received)->toBe(['last'])
         ->and(MqttLogger::sole()->message)->toBe('last')
         ->and(app(BrokerRepository::class)->all())->toBeEmpty();
+});
+
+test('it saves when a watched topic had its last message', function () {
+    config(['mqtt-broadcast.alerts.silent.default' => ['#' => 5]]);
+    ($supervisor = ($this->supervisor)())->monitor();
+    MqttBroadcast::publishSync('test', 'hello');
+    monitorUntilReceived($this, $supervisor, 1);
+    $supervisor->terminate();
+
+    expect(DB::table('mqtt_topics')->sole()->topic)->toBe(MqttBroadcast::getTopic('test'));
 });
