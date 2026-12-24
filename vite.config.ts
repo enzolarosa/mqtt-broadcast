@@ -16,6 +16,8 @@ export default defineConfig({
     react(),
   ],
   build: {
+    // The fonts go into the stylesheet, so they load from any base path
+    assetsInlineLimit: 40_000,
     rollupOptions: {
       output: {
         entryFileNames: '[name].js',

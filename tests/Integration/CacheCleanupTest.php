@@ -312,14 +312,14 @@ test('terminate command output indicates cache cleanup actions', function () {
 
     // Setup: broker process
     BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-output-test",
+        'name' => "{$hostname}-output",
         'connection' => 'mqtt-output',
         'pid' => 88886,
     ]);
 
     // Execute terminate and capture output
     $this->artisan('mqtt-broadcast:terminate')
-        ->expectsOutputToContain('Sending TERM signal')
+        ->expectsOutputToContain('Process 88886 already terminated')
         ->assertExitCode(0);
 
     // Output verification (actual cache cleanup messages are in real process context)

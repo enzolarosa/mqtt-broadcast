@@ -35,6 +35,13 @@ describe('MqttMessageReceived Event', function () {
         expect($event->getMessage())->toBe('{"data": "value"}');
     });
 
+    it('survives the queue with a binary message', function () {
+        $serialized = serialize(new MqttMessageReceived('test/topic', "\x00\xff\xfe", 'custom', 5));
+
+        expect(json_encode($serialized))->not->toBeFalse()
+            ->and(unserialize($serialized))->toEqual(new MqttMessageReceived('test/topic', "\x00\xff\xfe", 'custom', 5));
+    });
+
     it('returns correct broker via getter', function () {
         $event = new MqttMessageReceived(
             topic: 'test/topic',

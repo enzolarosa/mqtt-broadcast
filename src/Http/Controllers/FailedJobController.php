@@ -6,6 +6,7 @@ namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
 use enzolarosa\MqttBroadcast\Jobs\MqttMessageJob;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -30,7 +31,7 @@ class FailedJobController extends Controller
             $query->where('topic', 'like', "%{$topic}%");
         }
 
-        $limit = min((int) $request->get('limit', 30), 100);
+        $limit = max(1, min((int) $request->get('limit', 30), 100));
         $jobs = $query->limit($limit)->get();
 
         return response()->json([
@@ -66,55 +67,33 @@ class FailedJobController extends Controller
     /**
      * Retry a single failed job.
      *
-     * Dispatches a new MqttMessageJob with the original payload,
-     * increments retry_count, and sets retried_at timestamp.
+     * The record stays until the message is delivered.
      */
     public function retry(string $id): JsonResponse
     {
         $job = FailedMqttJob::where('external_id', $id)->firstOrFail();
 
-        MqttMessageJob::dispatch(
-            topic: $job->topic,
-            message: $job->message,
-            broker: $job->broker,
-            qos: $job->qos,
-        );
-
-        $job->increment('retry_count');
-        $job->update(['retried_at' => now()]);
+        $this->dispatchRetry($job);
 
         return response()->json([
-            'data' => $this->formatJob($job->fresh()),
+            'data' => $this->formatJob($job),
         ]);
     }
 
     /**
-     * Retry all failed jobs that have not been retried yet,
-     * or whose last retry was more than 1 minute ago (to avoid spamming).
+     * Retry all failed jobs that are not already waiting for a retry, optionally of one broker.
      */
-    public function retryAll(): JsonResponse
+    public function retryAll(Request $request): JsonResponse
     {
-        $jobs = FailedMqttJob::query()
-            ->where(function ($q) {
-                $q->whereNull('retried_at')
-                    ->orWhere('retried_at', '<', now()->subMinute());
-            })
-            ->get();
+        $retried = 0;
 
-        foreach ($jobs as $job) {
-            MqttMessageJob::dispatch(
-                topic: $job->topic,
-                message: $job->message,
-                broker: $job->broker,
-                qos: $job->qos,
-            );
-
-            $job->increment('retry_count');
-            $job->update(['retried_at' => now()]);
-        }
+        $this->ofBroker($request)->whereNull('retried_at')->lazyById()->each(function (FailedMqttJob $job) use (&$retried) {
+            $this->dispatchRetry($job);
+            $retried++;
+        });
 
         return response()->json([
-            'data' => ['retried' => $jobs->count()],
+            'data' => ['retried' => $retried],
         ]);
     }
 
@@ -129,16 +108,37 @@ class FailedJobController extends Controller
     }
 
     /**
-     * Delete all failed jobs (flush the DLQ).
+     * Delete all failed jobs, optionally of one broker.
      */
-    public function flush(): JsonResponse
+    public function flush(Request $request): JsonResponse
     {
-        $count = FailedMqttJob::count();
-        FailedMqttJob::truncate();
-
         return response()->json([
-            'data' => ['flushed' => $count],
+            'data' => ['flushed' => $this->ofBroker($request)->delete()],
         ]);
+    }
+
+    /**
+     * @return Builder<FailedMqttJob>
+     */
+    protected function ofBroker(Request $request): Builder
+    {
+        return FailedMqttJob::query()
+            ->when($request->input('broker'), fn (Builder $query, string $broker) => $query->where('broker', $broker));
+    }
+
+    /**
+     * Queue the message again. The job deletes the record once the message is delivered.
+     */
+    protected function dispatchRetry(FailedMqttJob $job): void
+    {
+        $job->update(['retried_at' => now(), 'retry_count' => $job->retry_count + 1]);
+
+        dispatch((new MqttMessageJob(
+            topic: $job->topic,
+            message: $job->message,
+            broker: $job->broker,
+            qos: $job->qos,
+        ))->retryOf($job->external_id));
     }
 
     protected function formatJob(FailedMqttJob $job): array

@@ -1,29 +1,29 @@
 import { useEffect, useState } from 'react';
 
-export type Theme = 'dark' | 'light' | 'system';
+const KEY = 'mqtt-dashboard-theme';
+const system = window.matchMedia('(prefers-color-scheme: dark)');
 
+/** Follows the system until the user chooses a theme. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const stored = localStorage.getItem('mqtt-dashboard-theme') as Theme;
-    return stored || 'system';
-  });
+  const [chosen, setChosen] = useState(() => localStorage.getItem(KEY));
+  const [systemDark, setSystemDark] = useState(system.matches);
+  const dark = chosen === 'dark' || (chosen !== 'light' && systemDark);
 
   useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
+    const onChange = () => setSystemDark(system.matches);
+    system.addEventListener('change', onChange);
+    return () => system.removeEventListener('change', onChange);
+  }, []);
 
-    if (theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
-        .matches
-        ? 'dark'
-        : 'light';
-      root.classList.add(systemTheme);
-    } else {
-      root.classList.add(theme);
-    }
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
-    localStorage.setItem('mqtt-dashboard-theme', theme);
-  }, [theme]);
+  const toggle = () => {
+    const theme = dark ? 'light' : 'dark';
+    localStorage.setItem(KEY, theme);
+    setChosen(theme);
+  };
 
-  return { theme, setTheme };
+  return { dark, toggle };
 }

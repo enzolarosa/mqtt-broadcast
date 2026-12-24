@@ -33,6 +33,8 @@ class BrokerSupervisorTest extends TestCase
         $this->repository = Mockery::mock(BrokerRepository::class);
         $this->clientFactory = Mockery::mock(MqttClientFactory::class);
         $this->mockClient = Mockery::mock(MqttClient::class);
+        $this->mockClient->shouldReceive('registerMessageReceivedEventHandler')->byDefault();
+        $this->mockClient->shouldReceive('getReceivedBytes')->byDefault()->andReturn(0);
         $this->outputCalls = [];
 
         Event::fake();
@@ -131,7 +133,7 @@ class BrokerSupervisorTest extends TestCase
 
         $this->clientFactory->shouldReceive('create')->once()->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->once();
-        $this->mockClient->shouldReceive('subscribe')->once()->with('test/#', Mockery::type('callable'), 2);
+        $this->mockClient->shouldReceive('subscribe')->once()->with('test/#', null, 2);
         $this->mockClient->shouldReceive('loopOnce')->once();
         $this->repository->shouldReceive('touch')->once();
 
@@ -148,23 +150,42 @@ class BrokerSupervisorTest extends TestCase
         $capturedCallback = null;
 
         $this->clientFactory->shouldReceive('create')->andReturn($this->mockClient);
-        $this->mockClient->shouldReceive('connect')->once();
-        $this->mockClient->shouldReceive('subscribe')->once()->andReturnUsing(function ($topic, $callback, $qos) use (&$capturedCallback) {
+        $this->mockClient->shouldReceive('registerMessageReceivedEventHandler')->once()->ordered()->andReturnUsing(function ($callback) use (&$capturedCallback) {
             $capturedCallback = $callback;
+
+            return $this->mockClient;
         });
+        $this->mockClient->shouldReceive('connect')->once()->ordered();
+        $this->mockClient->shouldReceive('subscribe')->once()->ordered();
         $this->mockClient->shouldReceive('loopOnce')->once();
         $this->repository->shouldReceive('touch')->once();
 
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $capturedCallback('test/topic', 'test message');
+        $capturedCallback($this->mockClient, 'test/topic', 'test message', 0, false);
 
         Event::assertDispatched(MqttMessageReceived::class, function ($event) {
             return $event->getTopic() === 'test/topic'
                 && $event->getMessage() === 'test message'
                 && $event->getBroker() === 'mqtt-test';
         });
+    }
+
+    public function test_monitor_reads_until_the_broker_has_nothing_more_to_send(): void
+    {
+        config(['mqtt-broadcast.connections.mqtt-test' => ['prefix' => '', 'qos' => 0]]);
+
+        $this->clientFactory->shouldReceive('create')->andReturn($this->mockClient);
+        $this->mockClient->shouldReceive('connect')->once();
+        $this->mockClient->shouldReceive('subscribe')->once();
+        $this->mockClient->shouldReceive('getReceivedBytes')->andReturn(0, 10, 10, 20, 20, 20);
+        $this->mockClient->shouldReceive('loopOnce')->times(3);
+        $this->repository->shouldReceive('touch')->once();
+
+        $this->createSupervisor()->monitor();
+
+        $this->assertEmpty(array_filter($this->outputCalls, fn ($call) => $call['type'] === 'error'));
     }
 
     public function test_pause_sets_working_to_false(): void

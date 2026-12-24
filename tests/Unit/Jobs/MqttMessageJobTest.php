@@ -426,7 +426,7 @@ test('job allows retry on network connection failure', function () {
     $job = new MqttMessageJob('test/topic', 'message');
 
     // Exception should propagate (allowing queue to retry)
-    expect(fn() => $job->handle())
+    expect(fn () => $job->handle())
         ->toThrow(ConnectingToBrokerFailedException::class);
 });
 
@@ -463,7 +463,7 @@ test('job allows retry on data transfer failure', function () {
     $job = new MqttMessageJob('test/topic', 'message');
 
     // Exception should propagate (allowing queue to retry)
-    expect(fn() => $job->handle())
+    expect(fn () => $job->handle())
         ->toThrow(DataTransferException::class);
 });
 
@@ -496,6 +496,7 @@ test('job uses custom qos when provided', function () {
     $this->mockClient->shouldReceive('isConnected')->andReturn(false, true);
     $this->mockClient->shouldReceive('connect')->once();
     $this->mockClient->shouldReceive('disconnect')->once();
+    $this->mockClient->shouldReceive('loop')->once()->with(false, true, 10);
 
     // Should use QoS 2 (override)
     $this->mockClient->shouldReceive('publish')
@@ -535,6 +536,7 @@ test('job uses qos from config when not provided', function () {
     $this->mockClient->shouldReceive('isConnected')->andReturn(false, true);
     $this->mockClient->shouldReceive('connect')->once();
     $this->mockClient->shouldReceive('disconnect')->once();
+    $this->mockClient->shouldReceive('loop')->once()->with(false, true, 10);
 
     // Should use QoS 1 from config
     $this->mockClient->shouldReceive('publish')

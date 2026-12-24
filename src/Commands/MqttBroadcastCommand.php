@@ -12,6 +12,7 @@ use enzolarosa\MqttBroadcast\Supervisors\MasterSupervisor;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Console\Command;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
 
 #[AsCommand(name: 'mqtt-broadcast', description: 'Start MQTT Broadcast supervisors')]
@@ -105,7 +106,7 @@ class MqttBroadcastCommand extends Command
 
         // Set output callback for master
         $master->setOutput(function ($type, $line) {
-            $this->output->writeln($line);
+            $this->output->writeln(OutputFormatter::escape($line));
         });
 
         // Create broker supervisors for each connection
@@ -118,7 +119,7 @@ class MqttBroadcastCommand extends Command
                 $brokerRepository,
                 $clientFactory,
                 function ($type, $line) use ($connection) {
-                    $this->output->writeln("[$connection] $line");
+                    $this->output->writeln(OutputFormatter::escape("[$connection] $line"));
                 }
             );
 

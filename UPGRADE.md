@@ -23,6 +23,34 @@ Accepting them lets anyone on the network path intercept the connection.
 
 `php artisan mqtt-broadcast` now refuses to start while another one is running on the same machine for the same application. To run several connections, list them under one environment.
 
+#### Publish the dashboard assets again
+
+The dashboard was rewritten and uses the new `/api/connections` endpoint. Run `php artisan vendor:publish --tag=mqtt-broadcast-assets --force`, then reload the page without the browser cache.
+
+#### Let the queue finish before you deploy
+
+`MqttMessageReceived` is stored in the queue in a new format, so that binary messages survive. Stop `mqtt-broadcast`, let the workers process the queued listeners, then deploy and restart both.
+
+#### Publishing uses the QoS of the connection
+
+`publish()` and `publishSync()` used QoS 0 unless you passed another value. They now use the `qos` of the connection. With QoS 1 or 2 the job also waits until the broker confirms the message, and fails after 10 seconds without a confirmation.
+
+#### Rate limits count each message once
+
+Messages were counted twice, so the real limit was half of the configured one. Lower `max_per_minute` and `max_per_second` if you had raised them to compensate. With the `throttle` strategy, messages over the limit are now postponed instead of being sent twice; `publishSync()` cannot postpone and throws `RateLimitExceededException`.
+
+#### Retried failed jobs are removed when delivered
+
+A failed job used to stay in the list after a retry, and "Retry all" sent it again. It is now deleted once the message is delivered. Before you use "Retry all", check for old failed jobs that were already delivered: those with a `retried_at` value are skipped.
+
+#### Binary messages in the log
+
+Messages that are not valid UTF-8 are stored in `mqtt_loggers` as `base64:` followed by the encoded content.
+
+#### The console no longer prints message contents
+
+`php artisan mqtt-broadcast` prints the topic and the size of each message.
+
 ## From 2.x to 3.0 (Future Release)
 
 ### Breaking Changes

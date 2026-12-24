@@ -1,46 +1,50 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-export function usePolling<T>(
-  fetchFn: () => Promise<T>,
-  interval: number = 5000,
-  enabled: boolean = true
-) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+/**
+ * Load data now and after every interval. A failed refresh keeps the last data.
+ * `key` identifies the request: data of an earlier key is never shown for a new one.
+ */
+export function usePolling<T>(key: string, fetchFn: () => Promise<T>, enabled: boolean = true) {
+  const [result, setResult] = useState<{ key: string; data: T; at: number } | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const fetchRef = useRef(fetchFn);
+  const keyRef = useRef(key);
+  fetchRef.current = fetchFn;
+  keyRef.current = key;
 
-  const fetchData = async () => {
+  const refetch = useCallback(async () => {
     try {
-      const result = await fetchFn();
-      setData(result);
+      const data = await fetchRef.current();
+      if (keyRef.current !== key) return;
+      setResult({ key, data, at: Date.now() });
       setError(null);
     } catch (err) {
-      setError(err as Error);
-    } finally {
-      setLoading(false);
+      if (keyRef.current === key) setError(err);
     }
-  };
+  }, [key]);
 
   useEffect(() => {
     if (!enabled) {
-      setLoading(false);
+      if (result?.key !== key) refetch();
       return;
     }
 
-    // Initial fetch
-    fetchData();
-
-    // Set up polling
-    intervalRef.current = setInterval(fetchData, interval);
-
-    // Cleanup
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+    refetch();
+    const timer = setInterval(() => {
+      if (!document.hidden) refetch();
+    }, window.mqttBroadcast.refreshInterval);
+    const onVisible = () => {
+      if (!document.hidden) refetch();
     };
-  }, [interval, enabled]);
+    document.addEventListener('visibilitychange', onVisible);
 
-  return { data, error, loading, refetch: fetchData };
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refetch, enabled]);
+
+  const current = result?.key === key ? result : null;
+
+  return { data: current?.data ?? null, updatedAt: current?.at ?? null, error, refetch };
 }

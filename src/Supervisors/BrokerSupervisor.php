@@ -13,6 +13,7 @@ use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
 use Exception;
 use InvalidArgumentException;
+use PhpMqtt\Client\Contracts\MqttClient as MqttClientContract;
 use PhpMqtt\Client\MqttClient;
 use Throwable;
 
@@ -183,7 +184,7 @@ class BrokerSupervisor implements Pausable, Terminable
         // At this point, client should be connected
         // Handle message processing and heartbeat
         try {
-            $this->client->loopOnce(microtime(true));
+            $this->receiveMessages($this->client);
             $this->repository->touch($this->brokerName);
         } catch (Throwable $e) {
             // Operational error (not connection) - log and attempt reconnect
@@ -277,6 +278,22 @@ class BrokerSupervisor implements Pausable, Terminable
         if (! is_bool($this->terminateOnMaxRetries)) {
             throw new InvalidArgumentException('terminate_on_max_retries must be boolean');
         }
+    }
+
+    /**
+     * Read everything the broker has sent, for at most half a second.
+     *
+     * One loopOnce() call is not enough: over TLS it reads a single record,
+     * which is often a single message.
+     */
+    protected function receiveMessages(MqttClient $client): void
+    {
+        $startedAt = microtime(true);
+
+        do {
+            $receivedBytes = $client->getReceivedBytes();
+            $client->loopOnce($startedAt);
+        } while ($client->getReceivedBytes() > $receivedBytes && microtime(true) - $startedAt < 0.5);
     }
 
     /**
@@ -403,6 +420,14 @@ class BrokerSupervisor implements Pausable, Terminable
 
         $connectionInfo = $this->clientFactory->getConnectionSettings($this->connection);
 
+        // Registered before connecting: the broker can send queued messages before
+        // it confirms the subscription, and a subscription callback would miss them
+        $this->client->registerMessageReceivedEventHandler(
+            function (MqttClientContract $client, string $topic, string $message) {
+                $this->handleMessage($topic, $message);
+            }
+        );
+
         $this->client->connect(
             $connectionInfo['settings'],
             $connectionInfo['cleanSession']
@@ -418,9 +443,7 @@ class BrokerSupervisor implements Pausable, Terminable
         // Subscribe to all topics under prefix
         $topic = $prefix === '' ? '#' : $prefix.'#';
 
-        $this->client->subscribe($topic, function (string $topic, string $message) {
-            $this->handleMessage($topic, $message);
-        }, $qos);
+        $this->client->subscribe($topic, null, $qos);
 
         $this->output('info', sprintf('✓ Subscribed to topic: %s (QoS: %d)', $topic, $qos));
         $this->output('info', '✓ Ready to receive messages');
@@ -438,16 +461,12 @@ class BrokerSupervisor implements Pausable, Terminable
      */
     protected function handleMessage(string $topic, string $message): void
     {
-        // Truncate long messages for display
-        $displayMessage = mb_strlen($message) > 100
-            ? mb_substr($message, 0, 100).'...'
-            : $message;
-
-        $this->output('info', sprintf('📨 Message received on topic [%s]: %s', $topic, $displayMessage));
+        $this->output('info', sprintf('📨 Message received on topic [%s] (%d bytes)', $topic, mb_strlen($message, '8bit')));
 
         try {
             MqttBroadcast::received($topic, $message, $this->connection);
         } catch (Throwable $e) {
+            report($e);
             $this->output('error', $e->getMessage());
         }
     }

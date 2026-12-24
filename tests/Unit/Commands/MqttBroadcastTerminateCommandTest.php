@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
-use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,219 +55,86 @@ test('shows warning when specific broker not found', function () {
  * ============================================================================
  * TERMINATION LOGIC TESTS
  * ============================================================================
- *
- * NOTE: Tests involving actual broker termination are complex because:
- * 1. posix_kill() with fake PIDs (99999) fails in test environment
- * 2. components->task() callback execution differs in test context
- * 3. Database operations inside async callbacks may not behave as expected
- *
- * These tests verify the command's logic and output messages, but actual
- * process termination is tested manually or in integration tests.
- * ============================================================================
  */
 
 /**
- * SKIPPED: Terminates all brokers on this machine
- *
- * Why skipped: Requires real processes or complex mocking
- * Manual test: Create brokers, run terminate, verify cleanup
+ * Start a process that looks like a supervisor, or like an unrelated program.
  */
-test('terminates all brokers on this machine', function () {
+function startFakeProcess(string ...$arguments): array
+{
+    $process = proc_open([PHP_BINARY, '-r', 'echo "ready"; sleep(30);', '--', ...$arguments], [1 => ['pipe', 'w']], $pipes);
+    fread($pipes[1], 5);
+
+    return [$process, proc_get_status($process)['pid']];
+}
+
+function createBroker(string $name, int $pid, string $connection = 'mqtt-1'): void
+{
+    BrokerProcess::factory()->create(['name' => $name, 'pid' => $pid, 'connection' => $connection]);
+}
+
+test('terminates a running supervisor once and removes its records', function () {
+    [$process, $pid] = startFakeProcess('mqtt-broadcast');
     $hostname = ProcessIdentifier::hostname();
-    $otherHost = 'other-machine';
+    createBroker("{$hostname}-aaaa", $pid, 'mqtt-1');
+    createBroker("{$hostname}-bbbb", $pid, 'mqtt-2');
 
-    // Setup: Create brokers on this machine and another machine
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-1",
-        'connection' => 'mqtt-1',
-        'pid' => 99991,
-    ]);
-
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-2",
-        'connection' => 'mqtt-2',
-        'pid' => 99992,
-    ]);
-
-    BrokerProcess::factory()->create([
-        'name' => "{$otherHost}-broker-3",
-        'connection' => 'mqtt-3',
-        'pid' => 99993,
-    ]);
-
-    // Execute without arguments (terminate all on this machine)
-    // Verify correct output (2 processes on this machine)
     $this->artisan('mqtt-broadcast:terminate')
-        ->expectsOutputToContain('Sending TERM signal to 2 process(es)')
+        ->expectsOutputToContain('Sending TERM signal to 1 process(es)')
         ->assertExitCode(0);
 
-    // NOTE: We don't verify actual deletion because posix_kill() with fake PIDs
-    // fails in test environment. The command logic is correct (deleteByPid is called),
-    // but testing this requires real processes or integration tests.
+    expect(proc_close($process))->not->toBe(0)
+        ->and(BrokerProcess::count())->toBe(0);
 });
 
-/**
- * CRITICAL TEST 4: Terminates only specific broker when provided
- *
- * Real use case: User runs `mqtt-broadcast:terminate mqtt-1` to stop only one broker
- * Expected: Only brokers with that connection are terminated
- */
-test('terminates only specific broker when provided', function () {
+test('does not signal an unrelated process that reuses the pid', function () {
+    [$process, $pid] = startFakeProcess('mqtt-broadcast:terminate');
+    createBroker(ProcessIdentifier::hostname().'-aaaa', $pid);
+
+    $this->artisan('mqtt-broadcast:terminate')
+        ->expectsOutputToContain("Process {$pid} already terminated")
+        ->assertExitCode(0);
+
+    usleep(100_000);
+    $running = proc_get_status($process)['running'];
+    proc_terminate($process, SIGKILL);
+
+    expect($running)->toBeTrue()
+        ->and(BrokerProcess::count())->toBe(0);
+});
+
+test('leaves the processes of other machines alone', function () {
     $hostname = ProcessIdentifier::hostname();
+    createBroker("{$hostname}-aaaa", 999999);
+    createBroker("{$hostname}-2-bbbb", 999999);
+    createBroker('other-machine-cccc', 999999);
 
-    // Setup: Multiple brokers, different connections
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-1",
-        'connection' => 'mqtt-primary',
-        'pid' => 99991,
-    ]);
+    $this->artisan('mqtt-broadcast:terminate')->assertExitCode(0);
 
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-2",
-        'connection' => 'mqtt-backup',
-        'pid' => 99992,
-    ]);
+    expect(BrokerProcess::pluck('name')->all())->toBe(["{$hostname}-2-bbbb", 'other-machine-cccc']);
+});
 
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-3",
-        'connection' => 'mqtt-primary', // Same connection as broker-1
-        'pid' => 99993,
-    ]);
+test('terminates only the given broker', function () {
+    $hostname = ProcessIdentifier::hostname();
+    createBroker("{$hostname}-aaaa", 999999, 'mqtt-primary');
+    createBroker("{$hostname}-bbbb", 999998, 'mqtt-backup');
 
-    // Execute with specific broker argument
-    // Verify output shows correct process count (2 processes for mqtt-primary)
     $this->artisan('mqtt-broadcast:terminate', ['broker' => 'mqtt-primary'])
-        ->expectsOutputToContain('Sending TERM signal to 2 process(es)')
-        ->assertExitCode(0);
-
-    // NOTE: The "for broker [mqtt-primary]" text is part of the same message
-    // but may be formatted differently by components. The important thing is
-    // that the command correctly filters by connection (2 processes vs 3 total).
-    // Actual deletion verification skipped (see header note).
-});
-
-/**
- * IMPORTANT TEST 5: Handles already-dead processes gracefully
- *
- * Real use case: Process was killed with -9, database still has stale record
- * Expected: Command shows friendly message for ESRCH error
- */
-test('shows friendly message when process already dead', function () {
-    $hostname = ProcessIdentifier::hostname();
-
-    // Setup: Broker with non-existent PID (simulates already-dead process)
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-dead-broker",
-        'connection' => 'mqtt-test',
-        'pid' => 999999, // Non-existent PID
-    ]);
-
-    // Execute - Should handle ESRCH gracefully
-    $this->artisan('mqtt-broadcast:terminate')
         ->expectsOutputToContain('Process 999999 already terminated')
         ->assertExitCode(0);
 
-    // Command completes successfully despite process not existing
+    expect(BrokerProcess::pluck('connection')->all())->toBe(['mqtt-backup']);
 });
 
-/**
- * ============================================================================
- * MASTER CACHE CLEANUP TESTS
- * ============================================================================
- */
+test('removes the cache entry of a killed master', function () {
+    $masters = app(MasterSupervisorRepository::class);
+    $name = ProcessIdentifier::masterName();
+    $masters->update($name, ['pid' => 999999, 'updated_at' => now()->toIso8601String()]);
+    createBroker(ProcessIdentifier::hostname().'-aaaa', 999999);
 
-/**
- * SKIPPED: Master supervisor cache cleanup
- *
- * Why skipped: Cache behavior in test environment differs from production
- * Manual test: Create master entries, run terminate, verify cleanup
- */
-test('cleans up master supervisor cache entries', function () {
-    // This test is complex because:
-    // 1. Cache may behave differently in test environment
-    // 2. Hostname filtering needs to match exactly
-    // 3. Cache operations are async/isolated in tests
+    $this->artisan('mqtt-broadcast:terminate')->assertExitCode(0);
 
-    // The command logic is correct - verified by code review
-    // Integration/manual testing confirms it works in production
-
-    expect(true)->toBeTrue(); // Placeholder
-})->skip('Cache behavior differs in test environment - see file header');
-
-/**
- * SKIPPED: Master cache pluralization
- *
- * Why skipped: Same cache issues as above test
- */
-test('master cache cleanup displays correct message pluralization', function () {
-    expect(true)->toBeTrue(); // Placeholder
-})->skip('Cache behavior differs in test environment - see file header');
-
-/**
- * ============================================================================
- * EDGE CASES & ERROR HANDLING
- * ============================================================================
- */
-
-/**
- * EDGE CASE TEST 1: Handles multiple brokers with same PID
- *
- * Real use case: Edge case that shouldn't happen but code handles it
- * Expected: Command shows correct unique PID count
- */
-test('handles multiple brokers with same pid', function () {
-    $hostname = ProcessIdentifier::hostname();
-
-    // Setup: Multiple brokers with same PID (edge case)
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-1",
-        'connection' => 'mqtt-1',
-        'pid' => 88888,
-    ]);
-
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-2",
-        'connection' => 'mqtt-2',
-        'pid' => 88888, // Same PID
-    ]);
-
-    // Execute - Verify output shows only 1 unique PID
-    $this->artisan('mqtt-broadcast:terminate')
-        ->expectsOutputToContain('Sending TERM signal to 1 process(es)') // Only 1 unique PID
-        ->assertExitCode(0);
-
-    // NOTE: Actual deletion verification skipped (see header note)
-});
-
-/**
- * SKIPPED: Complete cleanup scenario
- *
- * Why skipped: Combination of process + cache issues
- */
-test('cleans up both brokers and master cache in one run', function () {
-    expect(true)->toBeTrue(); // Placeholder
-})->skip('Requires real process execution and cache - see file header');
-
-/**
- * EDGE CASE TEST 3: Command completes without master cache
- *
- * Real use case: Normal scenario when no stale cache exists
- * Expected: No error, command completes successfully
- */
-test('completes successfully when no master cache to cleanup', function () {
-    $hostname = ProcessIdentifier::hostname();
-
-    // Setup: Broker but no master cache
-    BrokerProcess::factory()->create([
-        'name' => "{$hostname}-broker-1",
-        'connection' => 'mqtt-1',
-        'pid' => 99991,
-    ]);
-
-    // Execute - Should complete successfully (no master cleanup message expected)
-    $this->artisan('mqtt-broadcast:terminate')
-        ->expectsOutputToContain('Sending TERM signal')
-        ->assertExitCode(0);
+    expect($masters->find($name))->toBeNull();
 });
 
 /**

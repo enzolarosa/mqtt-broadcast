@@ -68,6 +68,7 @@ class RateLimitService
      * Attempt to publish a message, enforcing rate limits.
      *
      * @param  string  $connection  The connection name
+     *
      * @throws RateLimitExceededException If rate limit is exceeded
      */
     public function attempt(string $connection): void
@@ -203,40 +204,38 @@ class RateLimitService
     }
 
     /**
-     * Handle rate limit exceeded scenario based on configured strategy.
-     *
-     * @param  string  $connection  The connection name
-     * @throws RateLimitExceededException If strategy is 'reject'
-     * @return int Seconds to wait if strategy is 'throttle'
+     * Build the exception that describes which limit was reached.
      */
-    protected function handleRateLimitExceeded(string $connection): int
+    public function exceeded(string $connection): RateLimitExceededException
     {
-        $strategy = config('mqtt-broadcast.rate_limiting.strategy', 'reject');
-        $retryAfter = $this->availableIn($connection);
         $limits = $this->getLimitsForConnection($connection);
-
-        // Determine which limit was hit
-        $key = $this->getKey($connection);
         $window = 'minute';
         $limit = $limits['max_per_minute'];
 
         if ($limits['max_per_second'] !== null &&
-            $this->limiter->tooManyAttempts($key.':second', $limits['max_per_second'])) {
+            $this->limiter->tooManyAttempts($this->getKey($connection).':second', $limits['max_per_second'])) {
             $window = 'second';
             $limit = $limits['max_per_second'];
         }
 
-        if ($strategy === 'reject') {
-            throw new RateLimitExceededException(
-                $connection,
-                $limit,
-                $window,
-                $retryAfter
-            );
+        return new RateLimitExceededException($connection, $limit, $window, $this->availableIn($connection));
+    }
+
+    /**
+     * Handle rate limit exceeded scenario based on configured strategy.
+     *
+     * @param  string  $connection  The connection name
+     * @return int Seconds to wait if strategy is 'throttle'
+     *
+     * @throws RateLimitExceededException If strategy is 'reject'
+     */
+    protected function handleRateLimitExceeded(string $connection): int
+    {
+        if (config('mqtt-broadcast.rate_limiting.strategy', 'reject') === 'reject') {
+            throw $this->exceeded($connection);
         }
 
-        // Strategy is 'throttle' - return retry delay
-        return $retryAfter;
+        return $this->availableIn($connection);
     }
 
     /**

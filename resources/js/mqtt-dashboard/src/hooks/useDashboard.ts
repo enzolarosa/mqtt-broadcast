@@ -1,46 +1,25 @@
-import { dashboardApi } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { dashboardApi, type Filters } from '@/lib/api';
 import { usePolling } from './usePolling';
 
-export function useStats() {
-  return usePolling(
-    () => dashboardApi.getStats(),
-    window.mqttBroadcast.refreshInterval
-  );
-}
+export const useConnections = () => usePolling('connections', dashboardApi.getConnections);
 
-export function useBrokers() {
-  return usePolling(
-    () => dashboardApi.getBrokers(),
-    window.mqttBroadcast.refreshInterval
-  );
-}
+export const useStats = () => usePolling('stats', dashboardApi.getStats);
 
-export function useMessages(params?: {
-  broker?: string;
-  topic?: string;
-  limit?: number;
-}) {
-  return usePolling(
-    () => dashboardApi.getMessages(params),
-    window.mqttBroadcast.refreshInterval,
-    window.mqttBroadcast.loggingEnabled
-  );
-}
+export const useMessages = (filters: Filters, enabled: boolean = true) =>
+  usePolling(JSON.stringify(filters), () => dashboardApi.getMessages(filters), enabled);
 
-export function useThroughput(period: 'hour' | 'day' | 'week' = 'hour') {
-  return usePolling(
-    () => dashboardApi.getThroughput(period),
-    window.mqttBroadcast.refreshInterval
-  );
-}
+export const useFailedJobs = (filters: Filters) =>
+  usePolling(JSON.stringify(filters), () => dashboardApi.getFailedJobs(filters));
 
-export function useFailedJobs(params?: {
-  broker?: string;
-  topic?: string;
-  limit?: number;
-}) {
-  return usePolling(
-    () => dashboardApi.getFailedJobs(params),
-    window.mqttBroadcast.refreshInterval
-  );
+/** The current time, updated every second. */
+export function useNow(): number {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return now;
 }

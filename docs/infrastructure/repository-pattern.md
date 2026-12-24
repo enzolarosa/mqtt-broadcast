@@ -34,7 +34,7 @@ Note: `ServiceBindings` uses self-binding (all numeric keys) — it registers co
 
 1. **Create** — `MqttBroadcastCommand` calls `$brokerRepository->generateName()` for each connection, then passes the name to `BrokerSupervisor`'s constructor. The constructor calls `$repository->create($name, $connection)`, recording the process PID (`getmypid()`), start time, and initial heartbeat timestamp.
 2. **Heartbeat** — On each `loopOnce()` cycle, `BrokerSupervisor` calls `$repository->touch($name)` to update `last_heartbeat_at`. Controllers use this timestamp to determine connection status (active if heartbeat < 2 minutes ago).
-3. **Terminate** — `BrokerSupervisor::terminate()` calls `$repository->delete($name)`. The terminate command also uses `deleteByPid()` for PID-based cleanup.
+3. **Terminate** — `BrokerSupervisor::terminate()` calls `$repository->delete($name)`. The terminate command also uses `delete()`, for records that a killed process left behind.
 
 ### MasterSupervisorRepository Lifecycle
 
@@ -259,7 +259,7 @@ Note: the key names differ from what controllers expect (`memory` vs `memory_mb`
 
 **BrokerController** — `show()` returns HTTP 404 JSON if the broker is not found. `index()` and `show()` handle null `started_at` and `last_heartbeat_at` with null-safe operators (`?->`) and fallback to `PHP_INT_MAX` for heartbeat age when null.
 
-**Terminate command** — Best-effort cleanup: `posix_kill()` failures are caught and logged. ESRCH (errno 3, "No such process") is treated as success (process already terminated). DB cleanup (`deleteByPid`) happens before `posix_kill`, so broker records are removed even if the signal fails.
+**Terminate command** — Best-effort cleanup: the broker records of this machine are deleted before the signal is sent, so they are removed even if the signal fails. PIDs that no longer run `mqtt-broadcast` are not signalled.
 
 ```mermaid
 flowchart TD
@@ -283,7 +283,7 @@ flowchart TD
     end
 
     subgraph Terminate Command
-        K[MqttBroadcastTerminateCommand] -->|deleteByPid| B
+        K[MqttBroadcastTerminateCommand] -->|delete| B
         K -->|"names() → filter hostname → forget"| F
     end
 

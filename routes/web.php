@@ -24,41 +24,45 @@ Route::prefix('api')->group(function () {
     Route::get('/health', [HealthController::class, 'check'])->name('mqtt-broadcast.health');
 
     // Dashboard statistics
-    Route::get('/stats', [\enzolarosa\MqttBroadcast\Http\Controllers\DashboardStatsController::class, 'index'])
+    Route::get('/stats', [enzolarosa\MqttBroadcast\Http\Controllers\DashboardStatsController::class, 'index'])
         ->name('mqtt-broadcast.stats');
 
+    // Connections with their supervisors, messages and failures
+    Route::get('/connections', [enzolarosa\MqttBroadcast\Http\Controllers\ConnectionController::class, 'index'])
+        ->name('mqtt-broadcast.connections.index');
+
     // Brokers management
-    Route::get('/brokers', [\enzolarosa\MqttBroadcast\Http\Controllers\BrokerController::class, 'index'])
+    Route::get('/brokers', [enzolarosa\MqttBroadcast\Http\Controllers\BrokerController::class, 'index'])
         ->name('mqtt-broadcast.brokers.index');
-    Route::get('/brokers/{id}', [\enzolarosa\MqttBroadcast\Http\Controllers\BrokerController::class, 'show'])
+    Route::get('/brokers/{id}', [enzolarosa\MqttBroadcast\Http\Controllers\BrokerController::class, 'show'])
         ->name('mqtt-broadcast.brokers.show');
 
     // Message logs (if logging enabled)
-    Route::get('/messages', [\enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'index'])
+    Route::get('/messages', [enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'index'])
         ->name('mqtt-broadcast.messages.index');
-    Route::get('/messages/{id}', [\enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'show'])
+    Route::get('/messages/{id}', [enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'show'])
         ->name('mqtt-broadcast.messages.show');
-    Route::get('/topics', [\enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'topics'])
+    Route::get('/topics', [enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'topics'])
         ->name('mqtt-broadcast.topics');
 
     // Metrics for charts
-    Route::get('/metrics/throughput', [\enzolarosa\MqttBroadcast\Http\Controllers\MetricsController::class, 'throughput'])
+    Route::get('/metrics/throughput', [enzolarosa\MqttBroadcast\Http\Controllers\MetricsController::class, 'throughput'])
         ->name('mqtt-broadcast.metrics.throughput');
-    Route::get('/metrics/summary', [\enzolarosa\MqttBroadcast\Http\Controllers\MetricsController::class, 'summary'])
+    Route::get('/metrics/summary', [enzolarosa\MqttBroadcast\Http\Controllers\MetricsController::class, 'summary'])
         ->name('mqtt-broadcast.metrics.summary');
 
     // Failed jobs (DLQ)
-    Route::get('/failed-jobs', [\enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'index'])
+    Route::get('/failed-jobs', [enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'index'])
         ->name('mqtt-broadcast.failed-jobs.index');
-    Route::get('/failed-jobs/{id}', [\enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'show'])
+    Route::get('/failed-jobs/{id}', [enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'show'])
         ->name('mqtt-broadcast.failed-jobs.show');
-    Route::post('/failed-jobs/retry-all', [\enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'retryAll'])
+    Route::post('/failed-jobs/retry-all', [enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'retryAll'])
         ->name('mqtt-broadcast.failed-jobs.retry-all');
-    Route::post('/failed-jobs/{id}/retry', [\enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'retry'])
+    Route::post('/failed-jobs/{id}/retry', [enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'retry'])
         ->name('mqtt-broadcast.failed-jobs.retry');
-    Route::delete('/failed-jobs', [\enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'flush'])
+    Route::delete('/failed-jobs', [enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'flush'])
         ->name('mqtt-broadcast.failed-jobs.flush');
-    Route::delete('/failed-jobs/{id}', [\enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'destroy'])
+    Route::delete('/failed-jobs/{id}', [enzolarosa\MqttBroadcast\Http\Controllers\FailedJobController::class, 'destroy'])
         ->name('mqtt-broadcast.failed-jobs.destroy');
 });
 
