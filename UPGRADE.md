@@ -27,6 +27,22 @@ Accepting them lets anyone on the network path intercept the connection.
 
 The dashboard was rewritten and uses the new `/api/connections` endpoint. Run `php artisan vendor:publish --tag=mqtt-broadcast-assets --force`, then reload the page without the browser cache.
 
+#### Old messages are deleted automatically
+
+Logged messages are deleted after 24 hours and failed messages after 7 days. **This also removes the older rows that you have now.** To keep them, set `MQTT_TRIM_MESSAGES=0` and `MQTT_TRIM_FAILED=0`, or a number of hours, before you deploy. The supervisor queues the deletion every five minutes on the `logs.queue` queue, so a queue worker has to run.
+
+#### Run the migrations
+
+`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`. This can take a while on a large table.
+
+#### The health check is stricter and public
+
+`/api/health` now answers 503 when any connection of the environment is down, not only when all of them are. It no longer needs access to the dashboard, but then returns only the status. Middleware of your own, such as `auth`, still applies to it.
+
+#### Logs use the default database connection
+
+`logs.connection` was `mysql` if you did not set it. It is now the default connection of your application. If your default is another one and your logs are in `mysql`, set `MQTT_LOG_CONNECTION=mysql`.
+
 #### Let the queue finish before you deploy
 
 `MqttMessageReceived` is stored in the queue in a new format, so that binary messages survive. Stop `mqtt-broadcast`, let the workers process the queued listeners, then deploy and restart both.

@@ -1,24 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Brokers.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$working\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Brokers.php
-
-		-
-			message: '#^Access to protected property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$connection\.$#'
-			identifier: property.protected
-			count: 1
-			path: src/Brokers.php
-
-		-
 			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:all\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -133,12 +115,6 @@ parameters:
 			path: src/Brokers.php
 
 		-
-			message: '#^Part \$connection \(string\|UnitEnum\|null\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 2
-			path: src/Brokers.php
-
-		-
 			message: '#^While loop condition is always true\.$#'
 			identifier: while.alwaysTrue
 			count: 1
@@ -161,18 +137,6 @@ parameters:
 			identifier: return.never
 			count: 1
 			path: src/Commands/MqttBroadcastCommand.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Commands/MqttBroadcastTerminateCommand.php
-
-		-
-			message: '#^Access to protected property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$connection\.$#'
-			identifier: property.protected
-			count: 1
-			path: src/Commands/MqttBroadcastTerminateCommand.php
 
 		-
 			message: '#^Part \$targetBroker \(non\-empty\-array\|float\|int\<min, \-1\>\|int\<1, max\>\|non\-falsy\-string\|true\) of encapsed string cannot be cast to string\.$#'
@@ -199,36 +163,6 @@ parameters:
 			path: src/Commands/MqttBroadcastTestCommand.php
 
 		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$pid\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$started_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$working\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/BrokerController.php
-
-		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
 			identifier: property.notFound
 			count: 2
@@ -238,12 +172,6 @@ parameters:
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$topic\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Access to protected property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$connection\.$#'
-			identifier: property.protected
-			count: 5
 			path: src/Http/Controllers/BrokerController.php
 
 		-
@@ -259,64 +187,10 @@ parameters:
 			path: src/Http/Controllers/BrokerController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: src/Http/Controllers/BrokerController.php
-
-		-
 			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
 			count: 1
 			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: src/Http/Controllers/BrokerController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/ConnectionController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/ConnectionController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$pid\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/ConnectionController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$started_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Http/Controllers/ConnectionController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$working\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/ConnectionController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/DashboardStatsController.php
 
 		-
 			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\DashboardStatsController\:\:calculateMemoryUsagePercent\(\) has parameter \$masterData with no value type specified in iterable type array\.$#'
@@ -422,12 +296,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Http/Controllers/FailedJobController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/HealthController.php
 
 		-
 			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\HealthController\:\:checkMemoryStatus\(\) return type has no value type specified in iterable type array\.$#'
@@ -620,12 +488,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Repositories/BrokerRepository.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Repositories/MasterSupervisorRepository.php
 
 		-
 			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'

@@ -19,7 +19,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::connection(config('mqtt-broadcast.logs.connection'))
-            ->table('mqtt_loggers', function (Blueprint $table) {
+            ->table(config('mqtt-broadcast.logs.table', 'mqtt_loggers'), function (Blueprint $table) {
                 // Drop existing single broker index (line 18 in create migration)
                 // to avoid index duplication
                 $table->dropIndex(['broker']);
@@ -35,7 +35,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::connection(config('mqtt-broadcast.logs.connection'))
-            ->table('mqtt_loggers', function (Blueprint $table) {
+            ->table(config('mqtt-broadcast.logs.table', 'mqtt_loggers'), function (Blueprint $table) {
                 // Drop composite index
                 $table->dropIndex('mqtt_loggers_broker_topic_created_at_index');
 

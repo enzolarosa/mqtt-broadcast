@@ -304,3 +304,22 @@ test('health endpoint uses custom path from config', function () {
     // The feature works as demonstrated in the config file
     $this->markTestSkipped('Route reconfiguration at runtime not supported in tests');
 })->skip();
+
+test('health endpoint returns 503 when one of several connections is down', function () {
+    config(['mqtt-broadcast.environments.local' => ['default', 'backup']]);
+    BrokerProcess::factory()->create(['name' => 'host-ab12', 'connection' => 'default', 'working' => true, 'started_at' => now()->subHour(), 'last_heartbeat_at' => now()]);
+    (new MasterSupervisorRepository())->update('master-host', ['pid' => 1, 'started_at' => now()]);
+
+    $this->get('/mqtt-broadcast/api/health')
+        ->assertStatus(503)
+        ->assertJsonPath('data.connections', ['default' => 'running', 'backup' => 'not_started'])
+        ->assertJsonPath('checks.connections_running.message', 'Down: backup');
+});
+
+test('health endpoint ignores a connection that was removed from the environment', function () {
+    BrokerProcess::factory()->create(['name' => 'host-ab12', 'connection' => 'default', 'working' => true, 'started_at' => now()->subHour(), 'last_heartbeat_at' => now()]);
+    BrokerProcess::factory()->create(['name' => 'host-cd34', 'connection' => 'removed', 'last_heartbeat_at' => now()->subHour()]);
+    (new MasterSupervisorRepository())->update('master-host', ['pid' => 1, 'started_at' => now()]);
+
+    $this->get('/mqtt-broadcast/api/health')->assertOk();
+});

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Http\Controllers\HealthController;
+use enzolarosa\MqttBroadcast\Http\Middleware\Authorize;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,7 +22,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
     // Health check endpoint
-    Route::get('/health', [HealthController::class, 'check'])->name('mqtt-broadcast.health');
+    Route::get('/health', [HealthController::class, 'check'])
+        ->withoutMiddleware(Authorize::class)
+        ->name('mqtt-broadcast.health');
 
     // Dashboard statistics
     Route::get('/stats', [enzolarosa\MqttBroadcast\Http\Controllers\DashboardStatsController::class, 'index'])

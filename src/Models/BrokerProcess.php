@@ -6,10 +6,25 @@ namespace enzolarosa\MqttBroadcast\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $connection
+ * @property int $pid
+ * @property bool $working
+ * @property ?Carbon $started_at
+ * @property ?Carbon $last_heartbeat_at
+ */
 class BrokerProcess extends Model
 {
     use HasFactory;
+
+    /**
+     * From the best to the worst state of a supervisor.
+     */
+    public const STATES = ['running', 'paused', 'starting', 'late', 'stopped'];
 
     protected $table = 'mqtt_brokers';
 
@@ -21,6 +36,23 @@ class BrokerProcess extends Model
         'last_heartbeat_at',
         'working',
     ];
+
+    /**
+     * The heartbeat is the only proof that a supervisor reads from its broker.
+     */
+    public function state(): string
+    {
+        $age = $this->last_heartbeat_at?->diffInSeconds(now()) ?? PHP_INT_MAX;
+
+        return match (true) {
+            $age >= 120 => 'stopped',
+            $age >= 30 => 'late',
+            ! $this->working => 'paused',
+            // Registering writes the first heartbeat, before the broker is reached
+            $this->last_heartbeat_at <= $this->started_at => 'starting',
+            default => 'running',
+        };
+    }
 
     protected function casts(): array
     {

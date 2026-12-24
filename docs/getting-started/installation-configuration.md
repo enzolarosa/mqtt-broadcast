@@ -284,8 +284,15 @@ Only connections listed for the current environment are supervised.
 |-----|---------|---------|-------------|
 | `logs.enable` | `MQTT_LOG_ENABLE` | `false` | Store all received messages in DB |
 | `logs.queue` | `MQTT_LOG_JOB_QUEUE` | `default` | Queue for log jobs |
-| `logs.connection` | `MQTT_LOG_CONNECTION` | `mysql` | Database connection for log table |
+| `logs.connection` | `MQTT_LOG_CONNECTION` | `null` (app default) | Database connection for log table |
 | `logs.table` | `MQTT_LOG_TABLE` | `mqtt_loggers` | Table name |
+
+### Trimming
+
+| Key | Env Var | Default | Description |
+|-----|---------|---------|-------------|
+| `trim.messages` | `MQTT_TRIM_MESSAGES` | `24` | Hours to keep logged messages, `0` keeps them forever |
+| `trim.failed` | `MQTT_TRIM_FAILED` | `168` | Hours to keep failed messages, `0` keeps them forever |
 
 ### Dead Letter Queue
 

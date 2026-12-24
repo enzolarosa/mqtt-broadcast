@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::connection(config('mqtt-broadcast.failed_jobs.connection'))
-            ->create('mqtt_failed_jobs', function (Blueprint $table) {
+            ->create(config('mqtt-broadcast.failed_jobs.table', 'mqtt_failed_jobs'), function (Blueprint $table) {
                 $table->id();
                 $table->uuid('external_id')->unique();
 
@@ -33,6 +33,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::connection(config('mqtt-broadcast.failed_jobs.connection'))
-            ->dropIfExists('mqtt_failed_jobs');
+            ->dropIfExists(config('mqtt-broadcast.failed_jobs.table', 'mqtt_failed_jobs'));
     }
 };

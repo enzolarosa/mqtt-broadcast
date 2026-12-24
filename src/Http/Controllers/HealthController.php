@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
+use enzolarosa\MqttBroadcast\Http\Middleware\Authorize;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -20,9 +22,11 @@ class HealthController extends Controller
      * and the master supervisor process. It's designed for monitoring tools,
      * load balancers, and Kubernetes health checks.
      *
-     * Returns HTTP 200 if healthy, 503 if unhealthy.
+     * Returns HTTP 200 if healthy, 503 if unhealthy. Monitors do not log in,
+     * so anyone gets the status, but only dashboard users get the details.
      */
     public function check(
+        Request $request,
         BrokerRepository $brokerRepository,
         MasterSupervisorRepository $masterRepository
     ): JsonResponse {
@@ -33,10 +37,18 @@ class HealthController extends Controller
 
         $masterSupervisor = $masterRepository->findForBrokers($brokers);
 
+        $down = $brokerRepository->downConnections();
+
         // System is healthy if:
         // 1. At least one broker is active
-        // 2. Master supervisor is running (found in cache/repository)
-        $isHealthy = $activeBrokers->isNotEmpty() && $masterSupervisor !== null;
+        // 2. No connection is down
+        // 3. Master supervisor is running (found in cache/repository)
+        $isHealthy = $activeBrokers->isNotEmpty() && $down->isEmpty() && $masterSupervisor !== null;
+        $status = $isHealthy ? 200 : 503;
+
+        if (! Authorize::allows($request)) {
+            return response()->json(['status' => $isHealthy ? 'healthy' : 'unhealthy'], $status);
+        }
 
         $data = [
             'status' => $isHealthy ? 'healthy' : 'unhealthy',
@@ -48,6 +60,8 @@ class HealthController extends Controller
                     'active' => $activeBrokers->count(),
                     'stale' => $brokers->count() - $activeBrokers->count(),
                 ],
+
+                'connections' => $brokerRepository->connectionStates(),
 
                 // Master supervisor information
                 'master_supervisor' => $this->getMasterSupervisorData($masterSupervisor),
@@ -64,6 +78,10 @@ class HealthController extends Controller
                     'status' => $activeBrokers->isNotEmpty() ? 'pass' : 'fail',
                     'message' => $activeBrokers->count().' active broker(s)',
                 ],
+                'connections_running' => [
+                    'status' => $down->isEmpty() ? 'pass' : 'fail',
+                    'message' => $down->isEmpty() ? 'No connection is down' : 'Down: '.$down->implode(', '),
+                ],
                 'master_running' => [
                     'status' => $masterSupervisor !== null ? 'pass' : 'fail',
                     'message' => $masterSupervisor ? 'Master supervisor running' : 'Master supervisor not found',
@@ -72,7 +90,7 @@ class HealthController extends Controller
             ],
         ];
 
-        return response()->json($data, $isHealthy ? 200 : 503);
+        return response()->json($data, $status);
     }
 
     /**

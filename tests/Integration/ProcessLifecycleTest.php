@@ -205,3 +205,25 @@ test('process fails gracefully with non-existent environment', function () {
     expect(waitForExit($process))->toBe(1)
         ->and(stream_get_contents($process['output']))->toContain('No broker connections configured');
 });
+
+test('pause keeps the process alive without a connection, and continue connects again', function () {
+    config(['cache.default' => 'database', 'cache.stores.database.connection' => 'lifecycle']);
+    $process = startMqttBroadcast($this);
+    $output = '';
+    $connections = function () use ($process, &$output) {
+        $output .= stream_get_contents($process['output']);
+
+        return mb_substr_count($output, 'Ready to receive messages');
+    };
+    waitUntil(fn () => $connections() === 1);
+
+    $this->artisan('mqtt-broadcast:pause')->assertExitCode(0);
+    expect(waitUntil(fn () => BrokerProcess::sole()->state() === 'paused'))->toBeTrue();
+
+    $heartbeat = BrokerProcess::sole()->last_heartbeat_at;
+    expect(waitUntil(fn () => BrokerProcess::sole()->last_heartbeat_at > $heartbeat))->toBeTrue();
+
+    $this->artisan('mqtt-broadcast:continue')->assertExitCode(0);
+    expect(waitUntil(fn () => $connections() === 2))->toBeTrue("Process did not connect again. Output:\n{$output}")
+        ->and(BrokerProcess::sole()->working)->toBeTrue();
+});

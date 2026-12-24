@@ -11,7 +11,7 @@ return new class extends Migration
     public function up()
     {
         Schema::connection(config('mqtt-broadcast.logs.connection'))
-            ->create('mqtt_loggers', function (Blueprint $table) {
+            ->create(config('mqtt-broadcast.logs.table', 'mqtt_loggers'), function (Blueprint $table) {
                 $table->id();
                 $table->uuid('external_id')->unique();
 

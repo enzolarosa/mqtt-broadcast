@@ -88,7 +88,7 @@ return [
     'logs' => [
         'enable' => env('MQTT_LOG_ENABLE', false),
         'queue' => env('MQTT_LOG_JOB_QUEUE', 'default'),
-        'connection' => env('MQTT_LOG_CONNECTION', 'mysql'),
+        'connection' => env('MQTT_LOG_CONNECTION'),
         'table' => env('MQTT_LOG_TABLE', 'mqtt_loggers'),
     ],
 
@@ -105,6 +105,22 @@ return [
     'failed_jobs' => [
         'connection' => env('MQTT_FAILED_JOBS_DB_CONNECTION'),
         'table' => env('MQTT_FAILED_JOBS_TABLE', 'mqtt_failed_jobs'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Trimming
+    |--------------------------------------------------------------------------
+    |
+    | Hours to keep the logged messages and the failed messages. A failed
+    | message is the only copy, so it is kept longer. Use 0 to keep them forever.
+    | The supervisor queues the removal every five minutes.
+    |
+    */
+
+    'trim' => [
+        'messages' => env('MQTT_TRIM_MESSAGES', 24),
+        'failed' => env('MQTT_TRIM_FAILED', 168),
     ],
 
     /*
