@@ -95,7 +95,7 @@ jobs:
       - name: Install dependencies
         run: |
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction
+          for i in 1 2 3; do composer update --${{ matrix.stability }} --prefer-dist --no-interaction && exit 0; sleep 30; done; exit 1
 
       - name: Execute integration tests
         env:
