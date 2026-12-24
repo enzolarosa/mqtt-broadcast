@@ -41,6 +41,7 @@ class BrokerSupervisorTest extends TestCase
 
         // Mock create() call that happens in BrokerSupervisor constructor
         // Use a real model instance to avoid Eloquent mock issues
+        $this->repository->shouldReceive('setWorking')->byDefault();
         $this->repository->shouldReceive('create')
             ->byDefault()
             ->andReturnUsing(function ($name, $connection) {
@@ -195,6 +196,25 @@ class BrokerSupervisorTest extends TestCase
         $supervisor->monitor();
 
         $this->assertEmpty($this->outputCalls);
+    }
+
+    public function test_pause_disconnects_and_keeps_a_heartbeat(): void
+    {
+        config(['mqtt-broadcast.connections.mqtt-test' => ['prefix' => '', 'qos' => 0]]);
+
+        $this->clientFactory->shouldReceive('create')->once()->andReturn($this->mockClient);
+        $this->mockClient->shouldReceive('connect', 'subscribe', 'loopOnce')->once();
+        $this->mockClient->shouldReceive('isConnected')->andReturn(true);
+        $this->mockClient->shouldReceive('disconnect')->once();
+        $this->repository->shouldReceive('touch')->twice();
+        $this->repository->shouldReceive('setWorking')->once()->with('test-broker', false);
+
+        $supervisor = $this->createSupervisor();
+        $supervisor->monitor();
+        $supervisor->pause();
+        $supervisor->heartbeat();
+
+        $this->assertFalse($supervisor->isWorking());
     }
 
     public function test_continue_sets_working_to_true(): void

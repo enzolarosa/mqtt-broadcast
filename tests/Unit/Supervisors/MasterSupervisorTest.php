@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use enzolarosa\MqttBroadcast\Jobs\TrimJob;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
 use enzolarosa\MqttBroadcast\Supervisors\MasterSupervisor;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Cache::flush();
@@ -108,6 +110,7 @@ test('it does not monitor supervisors when paused', function () {
     $supervisor = Mockery::mock(BrokerSupervisor::class);
     $supervisor->shouldNotReceive('monitor');
     $supervisor->shouldReceive('pause')->once();
+    $supervisor->shouldReceive('heartbeat')->once();
 
     $master->addSupervisor($supervisor);
     $master->pause();
@@ -287,4 +290,17 @@ test('it updates supervisor count after removing dead ones', function () {
 
     $state = $this->repository->find('test-master');
     expect($state['supervisors'])->toBe(1); // Only alive one remains
+});
+
+test('it queues trimming every five minutes', function () {
+    Queue::fake();
+    $master = new MasterSupervisor('test-master', $this->repository);
+
+    $master->loop();
+    Queue::assertNothingPushed();
+
+    $this->travel(5)->minutes();
+    $master->loop();
+    $master->loop();
+    Queue::assertPushed(TrimJob::class, 1);
 });

@@ -8,6 +8,7 @@ use Closure;
 use enzolarosa\MqttBroadcast\Contracts\Pausable;
 use enzolarosa\MqttBroadcast\Contracts\Restartable;
 use enzolarosa\MqttBroadcast\Contracts\Terminable;
+use enzolarosa\MqttBroadcast\Jobs\TrimJob;
 use enzolarosa\MqttBroadcast\ListensForSignals;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
@@ -54,6 +55,8 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
 
     protected int $startedAt;
 
+    protected int $trimmedAt;
+
     /**
      * Memory manager for GC and threshold monitoring.
      */
@@ -69,7 +72,7 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
         protected string $name,
         protected MasterSupervisorRepository $repository
     ) {
-        $this->startedAt = now()->getTimestamp();
+        $this->startedAt = $this->trimmedAt = now()->getTimestamp();
         $this->supervisors = collect();
         $this->memoryManager = new MemoryManager(
             output: fn (string $type, string $message) => $this->output($type, $message),
@@ -123,6 +126,8 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
                 $this->supervisors = $this->supervisors->filter(
                     fn (BrokerSupervisor $supervisor) => $supervisor->isWorking()
                 );
+            } else {
+                $this->supervisors->each(fn (BrokerSupervisor $supervisor) => $supervisor->heartbeat());
             }
 
             // Periodic garbage collection and memory monitoring
@@ -132,6 +137,7 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
             }
 
             $this->persist();
+            $this->trim();
         } catch (Throwable $e) {
             $this->output('error', sprintf(
                 'Error in master supervisor loop: %s',
@@ -295,6 +301,20 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
     public function isWorking(): bool
     {
         return $this->working;
+    }
+
+    /**
+     * Queue the removal of old records every five minutes, so that it never delays messages.
+     */
+    protected function trim(): void
+    {
+        if (now()->getTimestamp() - $this->trimmedAt < 300) {
+            return;
+        }
+
+        $this->trimmedAt = now()->getTimestamp();
+
+        TrimJob::dispatch();
     }
 
     /**

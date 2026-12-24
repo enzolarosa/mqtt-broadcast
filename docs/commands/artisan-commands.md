@@ -88,6 +88,14 @@ Starts the supervisor system as a blocking foreground process:
 10. **SIGINT handler**: `pcntl_async_signals(true)` enables async signal dispatch, then `pcntl_signal(SIGINT, ...)` registers a handler that writes a blank line, displays "Shutting down...", and calls `$master->terminate()`. The handler **returns** the result of `terminate()`, but this return value is discarded by the signal dispatch mechanism.
 11. **Blocking monitor**: `$master->monitor()` — enters the infinite 1-second tick loop. This call never returns under normal operation. The `handle()` method has no explicit return statement after `monitor()`, so if `monitor()` ever did return, PHP would implicitly return `null` (not `0` / `SUCCESS`). Since `monitor()` is documented to never return, this is not a bug but it means the exit code of the command would be undefined in that edge case.
 
+### mqtt-broadcast:status
+
+Lists the state of every connection. Exit code 0 means running, 1 paused and 2 not running.
+
+### mqtt-broadcast:pause and mqtt-broadcast:continue
+
+Signal the master supervisor of this machine (`SIGUSR2` and `SIGCONT`). A paused supervisor disconnects from its brokers and keeps its heartbeat. Both return exit code 1 when no supervisor runs on this machine.
+
 ### mqtt-broadcast:terminate
 
 Gracefully terminates running supervisor processes:

@@ -88,6 +88,9 @@ class MqttBroadcastServiceProvider extends ServiceProvider
             $this->commands([
                 Commands\InstallCommand::class,
                 Commands\MqttBroadcastCommand::class,
+                Commands\MqttBroadcastContinueCommand::class,
+                Commands\MqttBroadcastPauseCommand::class,
+                Commands\MqttBroadcastStatusCommand::class,
                 Commands\MqttBroadcastTerminateCommand::class,
                 Commands\MqttBroadcastTestCommand::class,
             ]);

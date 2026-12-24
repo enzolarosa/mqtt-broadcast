@@ -19,6 +19,60 @@ use Illuminate\Support\Str;
 class BrokerRepository
 {
     /**
+     * The state of every connection that this environment listens to or that has a supervisor.
+     *
+     * @return Collection<string, string>
+     */
+    public function connectionStates(): Collection
+    {
+        $supervisors = $this->all()->groupBy('connection');
+
+        return collect($this->subscribedConnections())
+            ->merge($supervisors->keys())
+            ->unique()
+            ->mapWithKeys(function (string $connection) use ($supervisors) {
+                $states = $supervisors->get($connection, collect())->map(fn (BrokerProcess $process) => $process->state());
+
+                return [$connection => collect(BrokerProcess::STATES)->first(fn (string $state) => $states->contains($state), 'not_started')];
+            });
+    }
+
+    /**
+     * The connections that should receive messages but have no supervisor with a heartbeat.
+     *
+     * @return Collection<int, string>
+     */
+    public function downConnections(): Collection
+    {
+        $states = $this->connectionStates();
+        $subscribed = $this->subscribedConnections();
+
+        // Old records of a connection that was removed from the environment do not count
+        return ($subscribed ? $states->only($subscribed) : $states)
+            ->filter(fn (string $state) => in_array($state, ['stopped', 'not_started'], true))
+            ->keys();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function subscribedConnections(): array
+    {
+        $environment = config('mqtt-broadcast.env') ?? app()->environment();
+
+        return (array) config("mqtt-broadcast.environments.{$environment}", []);
+    }
+
+    /**
+     * Save whether a supervisor is paused. A paused supervisor still has a heartbeat.
+     */
+    public function setWorking(string $name, bool $working): void
+    {
+        BrokerProcess::where('name', $name)
+            ->update(['working' => $working, 'last_heartbeat_at' => now()]);
+    }
+
+    /**
      * Create a new broker record.
      *
      * @param  string  $name  Unique broker identifier

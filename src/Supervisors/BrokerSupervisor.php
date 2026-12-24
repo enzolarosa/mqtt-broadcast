@@ -204,6 +204,10 @@ class BrokerSupervisor implements Pausable, Terminable
     public function pause(): void
     {
         $this->working = false;
+
+        // An idle connection would be dropped by the broker, while a closed one lets it keep messages for a persistent session
+        $this->disconnect();
+        $this->repository->setWorking($this->brokerName, false);
     }
 
     /**
@@ -214,6 +218,7 @@ class BrokerSupervisor implements Pausable, Terminable
     public function continue(): void
     {
         $this->working = true;
+        $this->repository->setWorking($this->brokerName, true);
     }
 
     /**
@@ -232,15 +237,7 @@ class BrokerSupervisor implements Pausable, Terminable
     {
         $this->working = false;
 
-        // Disconnect from MQTT broker if connected
-        if ($this->client?->isConnected()) {
-            try {
-                $this->client->disconnect();
-            } catch (Throwable $e) {
-                // Swallow disconnect errors to ensure repository cleanup
-                // The connection is being terminated anyway
-            }
-        }
+        $this->disconnect();
 
         // Remove broker record from database
         $this->repository->delete($this->brokerName);
@@ -254,6 +251,27 @@ class BrokerSupervisor implements Pausable, Terminable
     public function isWorking(): bool
     {
         return $this->working;
+    }
+
+    /**
+     * Prove that a paused supervisor is alive.
+     */
+    public function heartbeat(): void
+    {
+        $this->repository->touch($this->brokerName);
+    }
+
+    protected function disconnect(): void
+    {
+        if ($this->client?->isConnected()) {
+            try {
+                $this->client->disconnect();
+            } catch (Throwable $e) {
+                // The connection is given up anyway
+            }
+        }
+
+        $this->client = null;
     }
 
     /**

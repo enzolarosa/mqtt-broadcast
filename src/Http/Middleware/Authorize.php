@@ -11,6 +11,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Authorize
 {
+    public static function allows(Request $request): bool
+    {
+        return app()->environment('local') || Gate::allows('viewMqttBroadcast', [$request->user()]);
+    }
+
     /**
      * Handle the incoming request.
      *
@@ -29,13 +34,7 @@ class Authorize
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Always allow access in local environment
-        if (app()->environment('local')) {
-            return $next($request);
-        }
-
-        // Check if user is authorized via gate
-        if (Gate::allows('viewMqttBroadcast', [$request->user()])) {
+        if (static::allows($request)) {
             return $next($request);
         }
 

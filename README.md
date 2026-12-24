@@ -514,10 +514,12 @@ Enable database logging:
 ```php
 'logs' => [
     'enable' => true,
-    'connection' => 'mysql',
+    'connection' => null, // default connection
     'table' => 'mqtt_loggers',
 ],
 ```
+
+Messages are deleted after 24 hours and failed messages after 7 days. Change this with `MQTT_TRIM_MESSAGES` and `MQTT_TRIM_FAILED`, in hours. `0` keeps them forever.
 
 Query logged messages:
 
@@ -527,6 +529,18 @@ use enzolarosa\MqttBroadcast\Models\MqttLogger;
 $recentMessages = MqttLogger::latest()->limit(100)->get();
 $sensorData = MqttLogger::where('topic', 'like', 'sensors/%')->get();
 ```
+
+## Operating
+
+```bash
+php artisan mqtt-broadcast:status    # exit code 0 running, 1 paused, 2 not running
+php artisan mqtt-broadcast:pause     # disconnect from the brokers, keep the process
+php artisan mqtt-broadcast:continue  # connect again
+```
+
+`pause` and `continue` act on the supervisor of the machine where you run them. The broker keeps the messages that arrive during a pause only if the connection has a fixed `clientId`, `clean_session` is off and both sides use QoS 1 or 2. Other messages are lost.
+
+Point your uptime monitor to `/mqtt-broadcast/api/health`. It answers 200, or 503 when a connection is down, and needs no login. Details are only shown to users who can open the dashboard.
 
 ## Testing
 

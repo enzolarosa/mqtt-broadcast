@@ -91,7 +91,9 @@ Gate::define('viewMqttBroadcast', function ($user) {
 
 Returns system health status for monitoring tools and load balancers. Returns HTTP 200 when healthy, 503 when unhealthy.
 
-**Health criteria:** at least one active broker AND master supervisor found in cache.
+**Health criteria:** at least one active broker, no connection of the environment down, and the master supervisor found in cache.
+
+**Access:** the `Authorize` middleware does not apply, so monitors need no login. Without access to the dashboard the response is only `{"status": "healthy"}` or `{"status": "unhealthy"}`, with the same status code.
 
 **Response (200):**
 
@@ -104,6 +106,10 @@ Returns system health status for monitoring tools and load balancers. Returns HT
       "total": 3,
       "active": 2,
       "stale": 1
+    },
+    "connections": {
+      "default": "running",
+      "backup": "paused"
     },
     "master_supervisor": {
       "pid": 12345,
@@ -119,6 +125,10 @@ Returns system health status for monitoring tools and load balancers. Returns HT
     "brokers_active": {
       "status": "pass",
       "message": "2 active broker(s)"
+    },
+    "connections_running": {
+      "status": "pass",
+      "message": "No connection is down"
     },
     "master_running": {
       "status": "pass",

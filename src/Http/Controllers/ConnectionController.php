@@ -16,18 +16,13 @@ use Illuminate\Support\Collection;
 class ConnectionController extends Controller
 {
     /**
-     * From the best to the worst state of a supervisor.
-     */
-    protected const STATES = ['running', 'paused', 'starting', 'late', 'stopped'];
-
-    /**
      * List the connections with their supervisors, messages and failures.
      */
     public function index(BrokerRepository $brokerRepository): JsonResponse
     {
         $logging = (bool) config('mqtt-broadcast.logs.enable', false);
         $supervisors = $brokerRepository->all()->groupBy('connection');
-        $subscribed = (array) config('mqtt-broadcast.environments.'.app()->environment(), []);
+        $states = $brokerRepository->connectionStates();
         $start = now()->startOfMinute()->subHour();
 
         $failed = FailedMqttJob::query()
@@ -43,13 +38,12 @@ class ConnectionController extends Controller
                 ->selectRaw('broker, COUNT(*) as total')->groupBy('broker')->toBase()->pluck('total', 'broker')
             : collect();
 
-        $names = collect($subscribed)
-            ->merge($supervisors->keys())
+        $names = $states->keys()
             ->merge($failed->keys())
             ->merge(array_keys((array) config('mqtt-broadcast.connections', [])))
             ->unique();
 
-        $data = $names->map(function (string $name) use ($logging, $supervisors, $subscribed, $start, $failed, $perMinute, $lastMinute) {
+        $data = $names->map(function (string $name) use ($logging, $supervisors, $states, $start, $failed, $perMinute, $lastMinute) {
             $config = config("mqtt-broadcast.connections.{$name}");
             $processes = $supervisors->get($name, collect())->map(fn (BrokerProcess $process) => $this->formatSupervisor($process));
 
@@ -58,7 +52,7 @@ class ConnectionController extends Controller
                 'host' => $config['host'] ?? null,
                 'port' => isset($config['port']) ? (int) $config['port'] : null,
                 'tls' => (bool) ($config['use_tls'] ?? config('mqtt-broadcast.defaults.connection.use_tls', false)),
-                'state' => $this->state($processes, in_array($name, $subscribed, true)),
+                'state' => $states->get($name, 'publish_only'),
                 'supervisors' => $processes->values(),
                 'last_message_at' => $logging ? $this->lastMessageAt($name) : null,
                 'messages_last_minute' => $logging ? (int) $lastMinute->get($name, 0) : null,
@@ -86,39 +80,10 @@ class ConnectionController extends Controller
         return [
             'name' => $process->name,
             'pid' => $process->pid,
-            'state' => $this->supervisorState($process),
+            'state' => $process->state(),
             'started_at' => $process->started_at?->toIso8601String(),
             'last_heartbeat_at' => $process->last_heartbeat_at?->toIso8601String(),
         ];
-    }
-
-    /**
-     * The heartbeat is the only proof that a supervisor reads from its broker.
-     */
-    protected function supervisorState(BrokerProcess $process): string
-    {
-        $age = $process->last_heartbeat_at?->diffInSeconds(now()) ?? PHP_INT_MAX;
-
-        return match (true) {
-            $age >= 120 => 'stopped',
-            $age >= 30 => 'late',
-            ! $process->working => 'paused',
-            // Registering writes the first heartbeat, before the broker is reached
-            $process->last_heartbeat_at <= $process->started_at => 'starting',
-            default => 'running',
-        };
-    }
-
-    /**
-     * @param  Collection<int, array{name: string, pid: int, state: string, started_at: ?string, last_heartbeat_at: ?string}>  $supervisors
-     */
-    protected function state(Collection $supervisors, bool $subscribed): string
-    {
-        if ($supervisors->isEmpty()) {
-            return $subscribed ? 'not_started' : 'publish_only';
-        }
-
-        return collect(self::STATES)->firstOrFail(fn (string $state) => $supervisors->contains('state', $state));
     }
 
     protected function lastMessageAt(string $connection): ?string

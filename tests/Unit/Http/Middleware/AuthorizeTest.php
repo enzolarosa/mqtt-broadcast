@@ -47,7 +47,7 @@ afterEach(function () {
 test('authorize middleware allows access in local environment', function () {
     $this->app['env'] = 'local';
 
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(200);
 });
@@ -55,7 +55,7 @@ test('authorize middleware allows access in local environment', function () {
 test('authorize middleware denies access in production without gate', function () {
     $this->app['env'] = 'production';
 
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(403);
 });
@@ -67,7 +67,7 @@ test('authorize middleware allows access in production with custom gate', functi
         return true;
     });
 
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(200);
 });
@@ -87,7 +87,7 @@ test('authorize middleware can check user permissions', function () {
 
     $this->actingAs($user);
 
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(200);
 });
@@ -107,7 +107,7 @@ test('authorize middleware denies unauthorized users', function () {
 
     $this->actingAs($user);
 
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(403);
 });
@@ -116,14 +116,21 @@ test('authorize middleware works in staging environment', function () {
     $this->app['env'] = 'staging';
 
     // No custom gate, should deny
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(403);
 
     // With gate that accepts nullable user (required for unauthenticated requests)
     Gate::define('viewMqttBroadcast', fn ($user = null) => true);
 
-    $response = $this->get('/mqtt-broadcast/api/health');
+    $response = $this->get('/mqtt-broadcast/api/stats');
 
     $response->assertStatus(200);
+});
+
+test('a monitor that is not logged in gets only the status', function () {
+    $this->app['env'] = 'production';
+
+    $this->get('/mqtt-broadcast/api/health')->assertOk()->assertExactJson(['status' => 'healthy']);
+    $this->get('/mqtt-broadcast/api/stats')->assertForbidden();
 });
