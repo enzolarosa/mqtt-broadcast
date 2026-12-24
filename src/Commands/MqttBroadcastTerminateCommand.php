@@ -52,7 +52,7 @@ class MqttBroadcastTerminateCommand extends Command
 
         // Get all brokers for this machine
         $brokers = collect($brokerRepository->all())
-            ->filter(fn ($broker) => Str::startsWith($broker->name, $hostname));
+            ->filter(fn ($broker) => Str::beforeLast($broker->name, '-') === $hostname);
 
         // Filter by specific broker if requested
         if ($targetBroker) {
@@ -65,64 +65,33 @@ class MqttBroadcastTerminateCommand extends Command
             }
         }
 
-        // Extract unique PIDs
-        $pids = $brokers->pluck('pid')->unique();
-
-        // Display status
-        if ($pids->isEmpty()) {
+        if ($brokers->isEmpty()) {
             $this->components->info('No processes to terminate.');
 
             return Command::SUCCESS;
         }
 
-        $this->components->info(sprintf(
-            'Sending TERM signal to %d process(es)%s.',
-            $pids->count(),
-            $targetBroker ? " for broker [$targetBroker]" : ''
-        ));
+        // Records of a killed process stay behind, and their PID may be reused by now
+        [$running, $stopped] = $brokers->pluck('pid')->unique()
+            ->partition(fn (int $pid) => ProcessIdentifier::isSupervisor($pid));
 
-        // Terminate each process
-        $pids->each(function ($processId) use ($brokerRepository) {
-            $result = true;
+        $brokers->each(fn ($broker) => $brokerRepository->delete($broker->name));
 
-            $this->components->task("Process: $processId", function () use ($processId, $brokerRepository, &$result) {
-                // Cleanup database first (even if kill fails)
-                $brokerRepository->deleteByPid($processId);
+        $stopped->each(fn (int $pid) => $this->components->info("Process $pid already terminated"));
 
-                // Try to send SIGTERM signal
-                $result = posix_kill($processId, SIGTERM);
+        if ($running->isNotEmpty()) {
+            $this->components->info(sprintf('Sending TERM signal to %d process(es).', $running->count()));
+        }
 
-                return $result;
-            });
-
-            // Handle errors (best-effort, continue on failure)
-            if (! $result) {
-                $errno = posix_get_last_error();
-                $error = posix_strerror($errno);
-
-                // ESRCH (3) = "No such process" - already dead, treat as success
-                if ($errno === 3) {
-                    $this->components->info("Process $processId already terminated");
-                } else {
-                    $this->components->error("Failed to kill process $processId: $error");
-                }
-            }
+        $running->each(function (int $pid) {
+            $this->components->task("Process: $pid", fn () => posix_kill($pid, SIGTERM));
         });
 
-        // Cleanup stale master supervisor cache entries (safety net)
-        // This handles cases where process was killed with -9 and couldn't cleanup
-        $masters = collect($masterRepository->names())
-            ->filter(fn ($name) => Str::startsWith($name, $hostname));
+        // A running master removes its own entry, a killed one cannot
+        $masterName = ProcessIdentifier::masterName();
 
-        $masters->each(fn ($name) => $masterRepository->forget($name));
-
-        if ($masters->isNotEmpty()) {
-            $this->newLine();
-            $this->components->info(sprintf(
-                'Cleaned up %d master supervisor cache %s.',
-                $masters->count(),
-                Str::plural('entry', $masters->count())
-            ));
+        if (! $masterRepository->isRunningLocally($masterName)) {
+            $masterRepository->forget($masterName);
         }
 
         $this->newLine();

@@ -19,7 +19,7 @@ describe('MqttBroadcast Facade', function () {
             return $this->getProtectedProperty($job, 'topic') === 'sensors/temperature'
                 && $this->getProtectedProperty($job, 'message') === '{"value": 25.5}'
                 && $this->getProtectedProperty($job, 'broker') === 'default'
-                && $this->getProtectedProperty($job, 'qos') === 0;
+                && $this->getProtectedProperty($job, 'qos') === null;
         });
     });
 

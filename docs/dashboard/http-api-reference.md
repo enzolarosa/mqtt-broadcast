@@ -52,7 +52,7 @@ All API requests follow this lifecycle:
 | `src/Http/Controllers/MetricsController.php` | `getThroughputByHour()` / `getThroughputByDay()` | 25 / 8 points respectively (off-by-one); same gap-fill pattern |
 | `src/Http/Controllers/MetricsController.php` | `MetricsController::summary()` | Rate dilution — divides by constant (60/24/7) not actual elapsed time |
 | `src/Http/Controllers/FailedJobController.php` | `FailedJobController::retry()` | Drops `retain` flag; 4 queries per retry (SELECT + dispatch + increment + update + fresh) |
-| `src/Http/Controllers/FailedJobController.php` | `FailedJobController::retryAll()` | No chunking; 1 + 3N queries; memory scales with backlog size |
+| `src/Http/Controllers/FailedJobController.php` | `FailedJobController::retryAll()` | Reads in chunks; one update and one dispatch per job |
 | `src/Http/Controllers/FailedJobController.php` | `FailedJobController::destroy()` | Returns `[]` body despite 204 status |
 | `src/Http/Controllers/FailedJobController.php` | `FailedJobController::flush()` | Uses `truncate()` — resets auto-increment, bypasses model events |
 | `src/Http/Controllers/FailedJobController.php` | `formatJob()` | Byte-level `strlen/substr` truncation; `json_encode` on array message |
@@ -612,7 +612,7 @@ Returns full failed job detail including complete exception and message.
 **Controller:** `FailedJobController::retry()`
 **Path parameter:** `id` — `external_id` UUID string
 
-Dispatches a new `MqttMessageJob` with the original payload, increments `retry_count`, sets `retried_at` to now.
+Increments `retry_count`, sets `retried_at` to now, and dispatches a new `MqttMessageJob` with the original payload. The record is deleted once the message is delivered.
 
 **Response (200):**
 
@@ -641,11 +641,7 @@ Dispatches a new `MqttMessageJob` with the original payload, increments `retry_c
 **Route name:** `mqtt-broadcast.failed-jobs.retry-all`
 **Controller:** `FailedJobController::retryAll()`
 
-Retries all eligible failed jobs. A job is eligible if:
-- `retried_at IS NULL` (never retried), OR
-- `retried_at < now() - 1 minute` (cooldown expired)
-
-This 1-minute cooldown prevents rapid repeated retries.
+Retries every failed job without a retry in the queue (`retried_at IS NULL`).
 
 **Response (200):**
 
@@ -902,13 +898,10 @@ sequenceDiagram
     Client->>FailedJobController: POST /api/failed-jobs/{id}/retry
     FailedJobController->>FailedMqttJob: where(external_id, id)->firstOrFail()
     FailedMqttJob-->>FailedJobController: job record
+    FailedJobController->>FailedMqttJob: update(retried_at, retry_count)
     Note over FailedJobController: retain NOT passed to dispatch
-    FailedJobController->>MqttMessageJob: dispatch(topic, message, broker, qos)
-    MqttMessageJob-->>Queue: queued (retain defaults to false)
-    FailedJobController->>FailedMqttJob: increment(retry_count) — 1 UPDATE
-    FailedJobController->>FailedMqttJob: update(retried_at: now()) — 2nd UPDATE
-    FailedJobController->>FailedMqttJob: fresh() — 1 SELECT
-    Note over FailedJobController: 3 queries per retry (+ 1 initial SELECT = 4 total)
+    FailedJobController->>MqttMessageJob: dispatch with the record ID
+    MqttMessageJob-->>Queue: queued (retain from the connection config)
     FailedJobController-->>Client: 200 { data: formatted job }
 ```
 

@@ -20,13 +20,11 @@ class MqttBroadcast
         string $topic,
         string $message,
         string $broker = 'default',
-        int $qos = 0,
+        ?int $qos = null,
     ): void {
         self::validateBrokerConfiguration($broker);
 
-        // Check rate limit before dispatching job
-        $rateLimiter = app(RateLimitService::class);
-        $rateLimiter->attempt($broker);
+        self::rejectWhenRateLimited($broker);
 
         MqttMessageJob::dispatch($topic, $message, $broker, $qos);
     }
@@ -35,13 +33,11 @@ class MqttBroadcast
         string $topic,
         mixed $message,
         string $broker = 'default',
-        int $qos = 0,
+        ?int $qos = null,
     ): void {
         self::validateBrokerConfiguration($broker);
 
-        // Check rate limit before dispatching job synchronously
-        $rateLimiter = app(RateLimitService::class);
-        $rateLimiter->attempt($broker);
+        self::rejectWhenRateLimited($broker);
 
         MqttMessageJob::dispatchSync($topic, $message, $broker, $qos);
     }
@@ -93,6 +89,16 @@ class MqttBroadcast
             ->implode("\n    ");
 
         return $jsFiles;
+    }
+
+    /**
+     * Enforce the 'reject' strategy. The job itself enforces 'throttle'.
+     */
+    protected static function rejectWhenRateLimited(string $broker): void
+    {
+        if (config('mqtt-broadcast.rate_limiting.strategy', 'reject') === 'reject') {
+            app(RateLimitService::class)->attempt($broker);
+        }
     }
 
     protected static function validateBrokerConfiguration(string $broker): void

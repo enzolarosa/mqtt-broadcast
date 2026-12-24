@@ -94,18 +94,12 @@ Gracefully terminates running supervisor processes:
 
 1. Reads optional `{broker}` argument via `$this->argument('broker')` — returns `null` if not provided.
 2. Gets hostname via `ProcessIdentifier::hostname()` (slugified via `Str::slug(gethostname())`).
-3. Loads all brokers from `$brokerRepository->all()`, wraps in `collect()`, filters to those whose `name` starts with the current hostname via `Str::startsWith()`.
+3. Loads all brokers from `$brokerRepository->all()` and keeps those whose `name` is the current hostname plus a token.
 4. If a specific broker was requested, further filters by `connection` property. If this results in an empty collection, warns and returns `SUCCESS` (not `FAILURE` — missing target is not an error).
-5. Extracts unique PIDs via `$brokers->pluck('pid')->unique()`. Multiple broker records can share the same PID (one process manages multiple connections).
-6. For each PID, wraps the work in `$this->components->task()` for visual output:
-   - Uses a `&$result` by-reference variable to communicate the kill result out of the closure (since `components->task()` discards the closure's return value for display purposes — it uses it only to determine pass/fail rendering).
-   - Calls `$brokerRepository->deleteByPid($processId)` **before** sending the signal — ensures DB cleanup happens even if the kill fails.
-   - Calls `posix_kill($processId, SIGTERM)` and stores the boolean result.
-7. After the task closure, checks `$result`:
-   - Success: no additional output.
-   - Failure with `posix_get_last_error() === 3` (ESRCH = "No such process"): treated as success — process already died.
-   - Failure with any other errno: displays error with `posix_strerror()` message but **continues** to next PID.
-8. **Master cache cleanup (safety net)**: loads all master supervisor names from `$masterRepository->names()`, filters to current hostname, deletes matching cache entries via `forget()`. Displays count using `Str::plural('entry', $count)` for correct grammar.
+5. Extracts unique PIDs. Multiple broker records can share the same PID (one process manages multiple connections), so terminating one broker stops every connection of that process.
+6. Checks with `ProcessIdentifier::isSupervisor()` that each PID still runs `mqtt-broadcast`. The PID of a killed supervisor can belong to an unrelated program later, which must not be signalled.
+7. Deletes the broker records, then sends `SIGTERM` to the PIDs that are supervisors.
+8. Removes the master cache entry of this machine if no supervisor is running. A running supervisor removes its own entry when it stops.
 9. Always returns `Command::SUCCESS`.
 
 ### mqtt-broadcast:test
@@ -128,6 +122,7 @@ The `ProcessIdentifier` class provides process naming and identification utiliti
 |---|---|---|
 | `pid()` | `int` | Wraps `getmypid()` — returns the current PHP process ID |
 | `hostname()` | `string` | Wraps `gethostname()` through `Str::slug()` — returns a URL-safe hostname |
+| `isSupervisor(int $pid)` | `bool` | Whether the PID runs the `mqtt-broadcast` command, read from `/proc` or `ps` |
 | `generateName(?string $prefix = null)` | `string` | Generates `{prefix}-{hostname}-{token}` or `{hostname}-{token}` if no prefix |
 
 ### Token Generation

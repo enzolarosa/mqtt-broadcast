@@ -496,6 +496,7 @@ test('job uses custom qos when provided', function () {
     $this->mockClient->shouldReceive('isConnected')->andReturn(false, true);
     $this->mockClient->shouldReceive('connect')->once();
     $this->mockClient->shouldReceive('disconnect')->once();
+    $this->mockClient->shouldReceive('loop')->once()->with(false, true, 10);
 
     // Should use QoS 2 (override)
     $this->mockClient->shouldReceive('publish')
@@ -535,6 +536,7 @@ test('job uses qos from config when not provided', function () {
     $this->mockClient->shouldReceive('isConnected')->andReturn(false, true);
     $this->mockClient->shouldReceive('connect')->once();
     $this->mockClient->shouldReceive('disconnect')->once();
+    $this->mockClient->shouldReceive('loop')->once()->with(false, true, 10);
 
     // Should use QoS 1 from config
     $this->mockClient->shouldReceive('publish')

@@ -4,9 +4,9 @@
 
 The `RateLimitService` protects MQTT brokers from being overwhelmed by excessive publish traffic. It provides a two-layer rate limiting system (per-second and per-minute) with two enforcement strategies (reject and throttle), per-connection isolation or global shared limits, and per-connection limit overrides.
 
-Rate limiting is enforced at two points in the publish lifecycle:
-1. **Facade layer** — `MqttBroadcast::publish()` calls the rate limiter before dispatching `MqttMessageJob`
-2. **Job layer** — `MqttMessageJob::checkRateLimit()` enforces again before the actual MQTT publish, as a second line of defense against race conditions between dispatch and execution
+Each message is counted once. Where the limit is enforced depends on the strategy:
+1. **`reject`** — `MqttBroadcast::publish()` and `publishSync()` throw `RateLimitExceededException` to the caller, before `MqttMessageJob` is dispatched
+2. **`throttle`** — `MqttMessageJob` checks the limit right before it publishes, and postpones the message when the limit is reached
 
 ## Architecture
 
@@ -17,19 +17,19 @@ Key design decisions:
 - **Cache-based counters** — uses Laravel's `RateLimiter` (which wraps the configured cache driver) for atomic increment/decrement. No custom storage.
 - **Per-connection isolation by default** — each broker connection gets its own counter namespace. Can be switched to global mode for shared rate pools.
 - **Per-connection overrides** — individual connections can define their own limits, overriding the global defaults.
-- **Strategy pattern** — `reject` throws immediately (fail-fast), `throttle` releases the job back to the queue with a delay (back-pressure).
+- **Strategy pattern** — `reject` throws immediately (fail-fast), `throttle` queues the message again with a delay (back-pressure).
 
 ## How It Works
 
 ### Rate Check Flow
 
-When a message is published via the queue, `MqttMessageJob::checkRateLimit()` executes:
+With `reject`, `publish()` and `publishSync()` call `attempt($connection)`: it counts the message, or throws when the limit is reached. A job that is already queued is not checked again.
 
-1. Resolve `RateLimitService` from the container
-2. Call `allows($connection)` — checks both per-second and per-minute counters
-3. If allowed: call `hit($connection)` to increment counters, then proceed to publish
-4. If blocked and strategy is `throttle`: call `availableIn($connection)` to get delay, then `$this->release($delay)` to requeue the job
-5. If blocked and strategy is `reject`: call `attempt($connection)` which throws `RateLimitExceededException`, which triggers `MqttMessageJob::failed()` → DLQ
+With `throttle`, `MqttMessageJob::throttled()` runs before the message is published:
+
+1. Call `allows($connection)` — checks both per-second and per-minute counters
+2. If allowed: call `hit($connection)` to increment counters, then publish
+3. If blocked: dispatch a copy of the job, delayed by `availableIn($connection)` seconds, and stop
 
 ### Counter Mechanics
 
@@ -57,29 +57,13 @@ When `handleRateLimitExceeded()` fires, it first determines which limit was hit 
 
 **Reject strategy** (`strategy: 'reject'`):
 - Throws `RateLimitExceededException` with connection name, limit value, window name, and retry-after seconds
-- In `MqttMessageJob`, this triggers `failed()` → DLQ persistence
-- The message is not retried automatically
+- The caller of `publish()` receives the exception; nothing is queued and nothing is added to the failed jobs
 
 **Throttle strategy** (`strategy: 'throttle'`):
-- `MqttMessageJob::checkRateLimit()` calls `$this->release($delay)` to release the job back to the queue
-- The job will be retried after the delay (seconds until the rate window resets)
-- The message is not lost — it's deferred
-
-> **Throttle strategy execution continues after release()**: `$this->release($delay)` marks the job for re-release but does **not** stop execution. After `checkRateLimit()` returns, `handle()` continues and publishes the message via MQTT. The result is the message publishes immediately **and** a duplicate job is released to the queue. This means:
-> - The rate limit is not effectively enforced in throttle mode — messages still publish immediately
-> - A duplicate job will execute after the delay, publishing the same message again
-> - The only way to prevent this would be to `return` from `handle()` after `checkRateLimit()` detects a throttle, but `checkRateLimit()` returns `void` with no indication that a release occurred
-
-### Double Counting: Facade + Job Enforcement
-
-For async publishing (`MqttBroadcast::publish()`), rate limit counters are incremented **twice** per message:
-
-1. **Facade layer**: `MqttBroadcast::publish()` calls `$rateLimiter->attempt($broker)`, which calls `hit()` internally (incrementing both window counters)
-2. **Job layer**: `MqttMessageJob::checkRateLimit()` calls `$rateLimiter->allows()` then `$rateLimiter->hit()` (incrementing both window counters again)
-
-This means a configured limit of `max_per_minute: 1000` effectively allows only ~500 messages per minute for async publishing. Synchronous publishing via `publishSync()` has the same double-count: facade `attempt()` + job `checkRateLimit()` both fire because `dispatchSync()` runs `handle()` in the same process.
-
-The facade-level `attempt()` uses the atomic check+hit pattern. The job-level uses split `allows()+hit()`, which introduces a TOCTOU (time-of-check-time-of-use) race condition — between `allows()` returning `true` and `hit()` being called, a concurrent worker could also pass `allows()` and both would `hit()`, potentially exceeding the configured limit by 1.
+- The job dispatches a delayed copy of itself and stops, so the message is published once, after the rate window resets
+- It is a new job because `release()` would use up an attempt: with `--tries=1` the message would end up in the failed jobs
+- Without a queue (`publishSync()` or the `sync` driver) the message cannot be postponed, so `RateLimitExceededException` is thrown
+- Postponed messages can be delivered in a different order
 
 ### Config Resolution Per Call
 
@@ -90,8 +74,6 @@ Every public method reads `config()` on every invocation — no values are cache
 - `remaining()` → same 4 config reads
 - `availableIn()` → same 4 config reads
 - `handleRateLimitExceeded()` → `config('mqtt-broadcast.rate_limiting.strategy')` + `availableIn()` + `getLimitsForConnection()` + `getKey()`
-
-A single `checkRateLimit()` call in `MqttMessageJob` (allowed path) triggers: `allows()` (4 reads) + `hit()` (4 reads) = **8 config() calls**. On the reject path: `allows()` (4) + `attempt()` which calls `allows()` (4) + `handleRateLimitExceeded()` (6+) = **14+ config() calls**.
 
 This is by design — it allows runtime config changes to take effect immediately without restarting workers. But it adds overhead proportional to message throughput.
 
@@ -128,9 +110,9 @@ Because `RateLimitService` is registered as a singleton in `ServiceBindings`, th
 | `src/Support/RateLimitService.php` | `isEnabled()` | Check `rate_limiting.enabled` config |
 | `src/Exceptions/RateLimitExceededException.php` | `RateLimitExceededException` | Structured exception with connection, limit, window, retryAfter (extends `RuntimeException`) |
 | `src/Exceptions/RateLimitExceededException.php` | `getConnection()` / `getLimit()` / `getWindow()` / `getRetryAfter()` | Accessor methods for structured exception context |
-| `src/Jobs/MqttMessageJob.php` | `checkRateLimit()` | Job-level enforcement: allows+hit or throttle/reject |
-| `src/MqttBroadcast.php` | `publish()` | Facade-level enforcement: `attempt()` before `dispatch()` (first layer) |
-| `src/MqttBroadcast.php` | `publishSync()` | Facade-level enforcement: `attempt()` before `dispatchSync()` (first layer) |
+| `src/Jobs/MqttMessageJob.php` | `throttled()` | Enforces the `throttle` strategy: postpones the message |
+| `src/MqttBroadcast.php` | `publish()` | Enforces the `reject` strategy: `attempt()` before `dispatch()` |
+| `src/MqttBroadcast.php` | `publishSync()` | Enforces the `reject` strategy: `attempt()` before `dispatchSync()` |
 
 ## Configuration
 
@@ -194,37 +176,32 @@ Because `RateLimitService` is registered as a singleton in `ServiceBindings`, th
 |----------|----------|
 | Rate limiting disabled (`enabled: false`) | `allows()` always returns `true`, `remaining()` returns `PHP_INT_MAX`, `hit()` is a no-op. `clear()` still executes (no `isEnabled()` guard) |
 | Both `max_per_minute` and `max_per_second` are `null` | Effectively unlimited — no counters are checked or incremented. `hit()` is a no-op but `allows()` still reads config twice |
-| Strategy `reject` + limit exceeded | `RateLimitExceededException` thrown → `MqttMessageJob::failed()` → DLQ |
-| Strategy `throttle` + limit exceeded | Job released back to queue with delay, **but `handle()` continues to publish** — message publishes immediately AND a duplicate job is queued |
+| Strategy `reject` + limit exceeded | `publish()` and `publishSync()` throw `RateLimitExceededException` |
+| Strategy `throttle` + limit exceeded | A delayed copy of the job is queued. Without a queue, `RateLimitExceededException` is thrown |
 | Per-second and per-minute both exceeded | `handleRateLimitExceeded` reports per-second as the violated window (checked first) |
 | Cache driver unavailable | Laravel's `RateLimiter` will throw — job fails with infrastructure error |
-| Async publish (facade + job) | Counters incremented twice per message — effective limit is ~50% of configured value |
-| `attempt()` on reject path | `allows()` is called twice: once by `checkRateLimit()` (returns false), once by `attempt()` internally (re-checks). `hit()` is NOT called on reject path — correct behavior |
 | `availableIn()` when not exceeded | Returns `0` — only calculates delay for actually-exceeded windows. If called before limit is hit, always returns 0 |
-| Unknown strategy string | `handleRateLimitExceeded()` falls through to throttle behavior (returns `$retryAfter`). No validation of strategy value |
-| Concurrent workers (TOCTOU) | `allows()+hit()` in job is non-atomic. Two workers can pass `allows()` simultaneously before either calls `hit()`, exceeding limit by 1. `attempt()` in facade has the same race (calls `allows()` then `hit()` internally) |
+| Unknown strategy string | The limit is not enforced. No validation of strategy value |
+| Concurrent workers | The check and the count are separate steps, so workers that check at the same moment can exceed the limit slightly |
 
 ## Mermaid Diagrams
 
-### Rate Check Flow in MqttMessageJob (with Throttle Bug)
+### Rate Check Flow
 
 ```mermaid
 flowchart TD
-    A[MqttMessageJob::checkRateLimit] --> B{rateLimiter.allows?}
-    B -->|Yes| C[rateLimiter.hit]
-    C --> D[return → handle continues → PUBLISH]
-    B -->|No| E{strategy?}
-    E -->|throttle| F[availableIn → delay]
-    F --> G["release(delay) → marks job for requeue"]
-    G --> H["return → handle() CONTINUES"]
-    H --> I["mqtt() → connect → PUBLISH ⚠️"]
-    I --> J["Duplicate job executes after delay"]
-    E -->|reject| K[rateLimiter.attempt]
-    K --> L[allows re-checked internally]
-    L --> M[handleRateLimitExceeded]
-    M --> N[RateLimitExceededException thrown]
-    N --> O[handle() STOPS — exception propagates]
-    O --> P[MqttMessageJob::failed → DLQ]
+    A[publish / publishSync] --> B{strategy?}
+    B -->|reject| C{limit reached?}
+    C -->|Yes| D[RateLimitExceededException to the caller]
+    C -->|No| E[count, then dispatch job]
+    E --> F[PUBLISH]
+    B -->|throttle| G[dispatch job]
+    G --> H{limit reached?}
+    H -->|No| I[count]
+    I --> F
+    H -->|Yes, queued| J[dispatch delayed copy, stop]
+    J --> H
+    H -->|Yes, no queue| D
 ```
 
 ### Limit Resolution
@@ -268,36 +245,6 @@ flowchart LR
     D --> F
 ```
 
-### Double Counting: Async Publish Lifecycle
-
-```mermaid
-sequenceDiagram
-    participant App as Application Code
-    participant Facade as MqttBroadcast::publish()
-    participant RL as RateLimitService
-    participant Queue as Laravel Queue
-    participant Job as MqttMessageJob::handle()
-
-    App->>Facade: publish(topic, message, broker)
-    Facade->>RL: attempt(broker)
-    Note over RL: allows() → true
-    Note over RL: hit() → counter +1 (HIT #1)
-    RL-->>Facade: OK
-    Facade->>Queue: dispatch(MqttMessageJob)
-
-    Note over Queue: ... time passes ...
-
-    Queue->>Job: handle()
-    Job->>RL: allows(broker)
-    Note over RL: tooManyAttempts check
-    RL-->>Job: true
-    Job->>RL: hit(broker)
-    Note over RL: counter +1 (HIT #2)
-    Note over Job: Proceed to MQTT publish
-
-    Note right of RL: Each message = 2 hits<br/>Effective limit = configured / 2
-```
-
 ### attempt() Internal Flow
 
 ```mermaid
@@ -311,5 +258,4 @@ flowchart TD
     G --> H{strategy?}
     H -->|reject| I["throw RateLimitExceededException"]
     H -->|throttle or unknown| J["return retryAfter int"]
-    Note over J: Return value discarded<br/>by facade callers
 ```

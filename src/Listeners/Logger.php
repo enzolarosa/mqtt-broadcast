@@ -21,6 +21,11 @@ class Logger implements ShouldQueue
         return config('mqtt-broadcast.logs.queue');
     }
 
+    public function shouldQueue(MqttMessageReceived $event): bool
+    {
+        return (bool) config('mqtt-broadcast.logs.enable');
+    }
+
     public function handle(MqttMessageReceived $event): void
     {
         if (! config('mqtt-broadcast.logs.enable')) {
@@ -35,8 +40,8 @@ class Logger implements ShouldQueue
         try {
             $message = json_decode($rawMessage, false, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
-            // Not valid JSON - store raw message as-is
-            $message = $rawMessage;
+            // Not valid JSON - store as-is, or encoded when it is binary
+            $message = mb_check_encoding($rawMessage, 'UTF-8') ? $rawMessage : 'base64:'.base64_encode($rawMessage);
         }
 
         MqttLogger::query()->create([

@@ -342,7 +342,7 @@ Rate limiting config keys are read by `RateLimitService` but are **not present**
 | Key | Default | Description |
 |-----|---------|-------------|
 | `rate_limiting.enabled` | `true` | Master switch for rate limiting. When `true` but no limits are configured, rate limiting is effectively a no-op (null limits = unlimited) |
-| `rate_limiting.strategy` | `reject` | How to handle exceeded limits: `reject` throws `RateLimitExceededException`, `throttle` returns a delay in seconds |
+| `rate_limiting.strategy` | `reject` | How to handle exceeded limits: `reject` throws `RateLimitExceededException`, `throttle` queues the message again with a delay |
 | `rate_limiting.by_connection` | `true` | If true, rate limits apply per-connection (`mqtt_rate_limit:{connection}:{window}`). If false, global key `mqtt_rate_limit:global:{window}` |
 | `rate_limiting.cache_driver` | `null` (app default) | Cache driver for rate limit counters. Falls back to the app's default cache store |
 | `defaults.connection.rate_limiting.max_per_minute` | `null` | Global default max messages per minute. `null` = unlimited |
@@ -432,7 +432,7 @@ This means a broker config with `'port' => 99999` will pass the facade-level che
 - **Broker unreachable**: Supervisor uses exponential backoff reconnection up to `max_retries`. Circuit breaker prevents infinite loops.
 - **Memory exhaustion**: `MemoryManager` monitors usage and triggers graceful restart when `threshold_mb` is exceeded.
 - **Failed publishes**: Jobs that exhaust retries are stored in the `mqtt_failed_jobs` table (DLQ) and can be retried from the dashboard.
-- **Rate limit exceeded**: If `rate_limiting.strategy` is `reject`, publishes throw `RateLimitExceededException`. If `throttle`, the job's `checkRateLimit()` sleeps for the returned delay before proceeding.
+- **Rate limit exceeded**: If `rate_limiting.strategy` is `reject`, publishes throw `RateLimitExceededException`. If `throttle`, the message is queued again with a delay.
 
 ## Production Deployment Checklist
 

@@ -33,6 +33,20 @@ class ProcessIdentifier
     }
 
     /**
+     * Determine if a process of this machine runs the mqtt-broadcast command.
+     *
+     * The ID of a stopped process can belong to an unrelated one later.
+     */
+    public static function isSupervisor(int $pid): bool
+    {
+        $arguments = is_readable("/proc/{$pid}/cmdline")
+            ? explode("\0", (string) file_get_contents("/proc/{$pid}/cmdline"))
+            : explode(' ', mb_trim((string) shell_exec("ps -o command= -p {$pid} 2>/dev/null")));
+
+        return in_array('mqtt-broadcast', $arguments, true);
+    }
+
+    /**
      * Generate a unique name for the current process.
      *
      * Format:

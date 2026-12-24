@@ -596,6 +596,7 @@ test('job uses maximum qos level with retain flag', function () {
     $this->mockClient->shouldReceive('isConnected')->andReturn(false, true);
     $this->mockClient->shouldReceive('connect')->once();
     $this->mockClient->shouldReceive('disconnect')->once();
+    $this->mockClient->shouldReceive('loop')->once()->with(false, true, 10);
 
     // Should use QoS 2 and retain true
     $this->mockClient->shouldReceive('publish')
@@ -629,6 +630,7 @@ test('job combines custom qos with retain from config', function () {
     $this->mockClient->shouldReceive('isConnected')->andReturn(false, true);
     $this->mockClient->shouldReceive('connect')->once();
     $this->mockClient->shouldReceive('disconnect')->once();
+    $this->mockClient->shouldReceive('loop')->once()->with(false, true, 10);
 
     // Should use custom QoS 1 with retain true from config
     $this->mockClient->shouldReceive('publish')

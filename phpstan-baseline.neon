@@ -165,7 +165,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: src/Commands/MqttBroadcastTerminateCommand.php
 
 		-
@@ -177,7 +177,7 @@ parameters:
 		-
 			message: '#^Part \$targetBroker \(non\-empty\-array\|float\|int\<min, \-1\>\|int\<1, max\>\|non\-falsy\-string\|true\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 2
+			count: 1
 			path: src/Commands/MqttBroadcastTerminateCommand.php
 
 		-
@@ -303,7 +303,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$broker\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
@@ -315,7 +315,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$external_id\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
@@ -327,13 +327,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$message\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 3
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$qos\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
@@ -351,13 +351,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$retry_count\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$topic\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Http/Controllers/FailedJobController.php
 
 		-

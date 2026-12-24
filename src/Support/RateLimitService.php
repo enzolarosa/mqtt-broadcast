@@ -204,6 +204,24 @@ class RateLimitService
     }
 
     /**
+     * Build the exception that describes which limit was reached.
+     */
+    public function exceeded(string $connection): RateLimitExceededException
+    {
+        $limits = $this->getLimitsForConnection($connection);
+        $window = 'minute';
+        $limit = $limits['max_per_minute'];
+
+        if ($limits['max_per_second'] !== null &&
+            $this->limiter->tooManyAttempts($this->getKey($connection).':second', $limits['max_per_second'])) {
+            $window = 'second';
+            $limit = $limits['max_per_second'];
+        }
+
+        return new RateLimitExceededException($connection, $limit, $window, $this->availableIn($connection));
+    }
+
+    /**
      * Handle rate limit exceeded scenario based on configured strategy.
      *
      * @param  string  $connection  The connection name
@@ -213,32 +231,11 @@ class RateLimitService
      */
     protected function handleRateLimitExceeded(string $connection): int
     {
-        $strategy = config('mqtt-broadcast.rate_limiting.strategy', 'reject');
-        $retryAfter = $this->availableIn($connection);
-        $limits = $this->getLimitsForConnection($connection);
-
-        // Determine which limit was hit
-        $key = $this->getKey($connection);
-        $window = 'minute';
-        $limit = $limits['max_per_minute'];
-
-        if ($limits['max_per_second'] !== null &&
-            $this->limiter->tooManyAttempts($key.':second', $limits['max_per_second'])) {
-            $window = 'second';
-            $limit = $limits['max_per_second'];
+        if (config('mqtt-broadcast.rate_limiting.strategy', 'reject') === 'reject') {
+            throw $this->exceeded($connection);
         }
 
-        if ($strategy === 'reject') {
-            throw new RateLimitExceededException(
-                $connection,
-                $limit,
-                $window,
-                $retryAfter
-            );
-        }
-
-        // Strategy is 'throttle' - return retry delay
-        return $retryAfter;
+        return $this->availableIn($connection);
     }
 
     /**
