@@ -55,26 +55,6 @@ class MqttBroadcast
         return $prefix.$topic;
     }
 
-    protected static function validateBrokerConfiguration(string $broker): void
-    {
-        $brokerConfig = config("mqtt-broadcast.connections.{$broker}");
-
-        throw_if(
-            is_null($brokerConfig),
-            MqttBroadcastException::brokerNotConfigured($broker)
-        );
-
-        throw_if(
-            !isset($brokerConfig['host']),
-            MqttBroadcastException::brokerMissingConfiguration($broker, 'host')
-        );
-
-        throw_if(
-            !isset($brokerConfig['port']),
-            MqttBroadcastException::brokerMissingConfiguration($broker, 'port')
-        );
-    }
-
     /**
      * Get the CSS for the MQTT Broadcast dashboard.
      */
@@ -113,6 +93,26 @@ class MqttBroadcast
             ->implode("\n    ");
 
         return $jsFiles;
+    }
+
+    protected static function validateBrokerConfiguration(string $broker): void
+    {
+        $brokerConfig = config("mqtt-broadcast.connections.{$broker}");
+
+        throw_if(
+            is_null($brokerConfig),
+            MqttBroadcastException::brokerNotConfigured($broker)
+        );
+
+        throw_if(
+            ! isset($brokerConfig['host']),
+            MqttBroadcastException::brokerMissingConfiguration($broker, 'host')
+        );
+
+        throw_if(
+            ! isset($brokerConfig['port']),
+            MqttBroadcastException::brokerMissingConfiguration($broker, 'port')
+        );
     }
 
     /**

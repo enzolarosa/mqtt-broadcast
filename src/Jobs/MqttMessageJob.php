@@ -15,11 +15,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use PhpMqtt\Client\Exceptions\ConfigurationInvalidException;
-use PhpMqtt\Client\Exceptions\ConnectingToBrokerFailedException;
-use PhpMqtt\Client\Exceptions\DataTransferException;
-use PhpMqtt\Client\Exceptions\RepositoryException;
 use PhpMqtt\Client\MqttClient;
+use Throwable;
 
 class MqttMessageJob implements ShouldQueue
 {
@@ -73,11 +70,11 @@ class MqttMessageJob implements ShouldQueue
         }
 
         try {
-            if (!$mqtt->isConnected()) {
+            if (! $mqtt->isConnected()) {
                 $mqtt->connect();
             }
 
-            if (!is_string($this->message)) {
+            if (! is_string($this->message)) {
                 $this->message = json_encode($this->message, JSON_THROW_ON_ERROR);
             }
 
@@ -95,6 +92,26 @@ class MqttMessageJob implements ShouldQueue
     }
 
     /**
+     * Handle a job failure.
+     *
+     * Called automatically by Laravel when the job exhausts all retries
+     * or when $this->fail() is called explicitly.
+     * Persists the failure to the mqtt_failed_jobs table for DLQ tracking.
+     */
+    public function failed(Throwable $exception): void
+    {
+        FailedMqttJob::create([
+            'broker' => $this->broker ?? 'default',
+            'topic' => $this->topic,
+            'message' => $this->message,
+            'qos' => $this->cachedQos,
+            'retain' => $this->cachedRetain,
+            'exception' => (string) $exception,
+            'failed_at' => now(),
+        ]);
+    }
+
+    /**
      * Check rate limit before publishing.
      *
      * Handles both 'reject' and 'throttle' strategies.
@@ -109,6 +126,7 @@ class MqttMessageJob implements ShouldQueue
         // If rate limit allows, proceed
         if ($rateLimiter->allows($this->broker)) {
             $rateLimiter->hit($this->broker);
+
             return;
         }
 
@@ -124,26 +142,6 @@ class MqttMessageJob implements ShouldQueue
         // Strategy is 'reject' - let attempt() throw the exception
         // (it will build the exception with proper context)
         $rateLimiter->attempt($this->broker);
-    }
-
-    /**
-     * Handle a job failure.
-     *
-     * Called automatically by Laravel when the job exhausts all retries
-     * or when $this->fail() is called explicitly.
-     * Persists the failure to the mqtt_failed_jobs table for DLQ tracking.
-     */
-    public function failed(\Throwable $exception): void
-    {
-        FailedMqttJob::create([
-            'broker' => $this->broker ?? 'default',
-            'topic' => $this->topic,
-            'message' => $this->message,
-            'qos' => $this->cachedQos,
-            'retain' => $this->cachedRetain,
-            'exception' => (string) $exception,
-            'failed_at' => now(),
-        ]);
     }
 
     /**

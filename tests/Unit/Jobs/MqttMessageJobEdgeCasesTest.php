@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use enzolarosa\MqttBroadcast\Exceptions\MqttBroadcastException;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Jobs\MqttMessageJob;
 use PhpMqtt\Client\Exceptions\DataTransferException;
@@ -60,7 +59,7 @@ test('job handles very large string message payload', function () {
     $job->handle();
 
     // Verify message size
-    expect(strlen($largeMessage))->toBe(1024 * 1024);
+    expect(mb_strlen($largeMessage))->toBe(1024 * 1024);
 });
 
 /**
@@ -91,7 +90,7 @@ test('job handles very large JSON array payload', function () {
     // Should publish JSON-encoded array
     $this->mockClient->shouldReceive('publish')
         ->once()
-        ->withArgs(function ($topic, $message, $qos, $retain) use ($largeArray) {
+        ->withArgs(function ($topic, $message, $qos, $retain) {
             // Verify it's valid JSON and matches our array
             $decoded = json_decode($message, true);
 
@@ -187,7 +186,7 @@ test('job handles very long topic names', function () {
     $job = new MqttMessageJob($longTopic, 'test');
     $job->handle();
 
-    expect(strlen($longTopic))->toBeGreaterThan(250);
+    expect(mb_strlen($longTopic))->toBeGreaterThan(250);
 });
 
 /**
@@ -413,7 +412,7 @@ test('job handles array with mixed data types', function () {
 
     $this->mockClient->shouldReceive('publish')
         ->once()
-        ->withArgs(function ($topic, $message, $qos, $retain) use ($mixedArray) {
+        ->withArgs(function ($topic, $message, $qos, $retain) {
             $decoded = json_decode($message, true);
 
             return $decoded['string'] === 'text'
@@ -564,7 +563,7 @@ test('job disconnects even when publish throws network exception', function () {
 
     $job = new MqttMessageJob('test/topic', 'message');
 
-    expect(fn() => $job->handle())
+    expect(fn () => $job->handle())
         ->toThrow(DataTransferException::class);
 });
 

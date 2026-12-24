@@ -10,6 +10,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use JsonException;
 
 class Logger implements ShouldQueue
 {
@@ -33,7 +34,7 @@ class Logger implements ShouldQueue
         // Try to decode as JSON, but store raw if not valid
         try {
             $message = json_decode($rawMessage, false, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
+        } catch (JsonException $e) {
             // Not valid JSON - store raw message as-is
             $message = $rawMessage;
         }

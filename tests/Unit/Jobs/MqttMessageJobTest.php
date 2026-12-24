@@ -426,7 +426,7 @@ test('job allows retry on network connection failure', function () {
     $job = new MqttMessageJob('test/topic', 'message');
 
     // Exception should propagate (allowing queue to retry)
-    expect(fn() => $job->handle())
+    expect(fn () => $job->handle())
         ->toThrow(ConnectingToBrokerFailedException::class);
 });
 
@@ -463,7 +463,7 @@ test('job allows retry on data transfer failure', function () {
     $job = new MqttMessageJob('test/topic', 'message');
 
     // Exception should propagate (allowing queue to retry)
-    expect(fn() => $job->handle())
+    expect(fn () => $job->handle())
         ->toThrow(DataTransferException::class);
 });
 

@@ -68,6 +68,7 @@ class RateLimitService
      * Attempt to publish a message, enforcing rate limits.
      *
      * @param  string  $connection  The connection name
+     *
      * @throws RateLimitExceededException If rate limit is exceeded
      */
     public function attempt(string $connection): void
@@ -206,8 +207,9 @@ class RateLimitService
      * Handle rate limit exceeded scenario based on configured strategy.
      *
      * @param  string  $connection  The connection name
-     * @throws RateLimitExceededException If strategy is 'reject'
      * @return int Seconds to wait if strategy is 'throttle'
+     *
+     * @throws RateLimitExceededException If strategy is 'reject'
      */
     protected function handleRateLimitExceeded(string $connection): int
     {
