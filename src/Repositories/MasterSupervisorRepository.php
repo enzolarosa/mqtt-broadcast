@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace enzolarosa\MqttBroadcast\Repositories;
 
+use enzolarosa\MqttBroadcast\Models\BrokerProcess;
+use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use ReflectionClass;
+use ReflectionException;
+use Throwable;
 
 /**
  * Repository for master supervisor state persistence.
@@ -27,7 +33,7 @@ class MasterSupervisorRepository
      */
     public function __construct()
     {
-        $this->ttl = config('mqtt-broadcast.master_supervisor.cache_ttl', 3600);
+        $this->ttl = (int) config('mqtt-broadcast.master_supervisor.cache_ttl', 3600);
     }
 
     /**
@@ -48,6 +54,42 @@ class MasterSupervisorRepository
     public function find(string $name): ?array
     {
         return Cache::get($this->cacheKey($name));
+    }
+
+    /**
+     * Find the master supervisor that runs the given brokers, most recently active first.
+     *
+     * Brokers are named "{hostname}-{token}", which also works when the
+     * supervisor and the web server run on different machines.
+     *
+     * @param  Collection<int, BrokerProcess>  $brokers
+     * @return array<string, mixed>|null
+     */
+    public function findForBrokers(Collection $brokers): ?array
+    {
+        return $brokers
+            ->sortByDesc('last_heartbeat_at')
+            ->map(fn (BrokerProcess $broker) => Str::beforeLast($broker->name, '-'))
+            ->unique()
+            ->map(fn (string $hostname) => $this->find(ProcessIdentifier::masterName($hostname)))
+            ->first(fn (?array $master) => $master !== null);
+    }
+
+    /**
+     * Determine if a master supervisor is running on this machine.
+     *
+     * A killed process leaves its entry behind, so the entry alone is not enough.
+     */
+    public function isRunningLocally(string $name): bool
+    {
+        $master = $this->find($name);
+
+        if (! $master || $master['pid'] === getmypid() || $master['updated_at'] < now()->subMinutes(2)->getTimestamp()) {
+            return false;
+        }
+
+        // EPERM means that the process exists but belongs to another user
+        return posix_kill($master['pid'], 0) || posix_get_last_error() === PCNTL_EPERM;
     }
 
     /**
@@ -123,9 +165,9 @@ class MasterSupervisorRepository
         }
 
         $connection = $store->connection();
-        $fullPrefix = $store->getPrefix() . $prefix;
+        $fullPrefix = $store->getPrefix().$prefix;
 
-        $keys = $connection->keys($fullPrefix . '*');
+        $keys = $connection->keys($fullPrefix.'*');
 
         return array_map(function ($key) use ($store) {
             return str_replace($store->getPrefix(), '', $key);
@@ -144,7 +186,7 @@ class MasterSupervisorRepository
         }
 
         $directory = $store->getDirectory();
-        $files = glob($directory . '/*');
+        $files = glob($directory.'/*');
 
         $keys = [];
         foreach ($files as $file) {
@@ -181,7 +223,7 @@ class MasterSupervisorRepository
 
         // Use reflection to access the storage array
         try {
-            $reflection = new \ReflectionClass($store);
+            $reflection = new ReflectionClass($store);
             $property = $reflection->getProperty('storage');
             $property->setAccessible(true);
             $storage = $property->getValue($store);
@@ -191,7 +233,7 @@ class MasterSupervisorRepository
             return array_filter($keys, function ($key) use ($prefix) {
                 return str_starts_with($key, $prefix);
             });
-        } catch (\ReflectionException $e) {
+        } catch (ReflectionException $e) {
             return [];
         }
     }
@@ -214,10 +256,10 @@ class MasterSupervisorRepository
 
         // Laravel file cache format: expiration + serialized data
         try {
-            $data = unserialize(substr($contents, 10));
+            $data = unserialize(mb_substr($contents, 10));
 
             return $data['key'] ?? null;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Log warning for corrupted cache files but continue gracefully
             logger()->warning('Failed to deserialize cache file', [
                 'file' => basename($file),

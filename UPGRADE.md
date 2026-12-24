@@ -2,6 +2,27 @@
 
 This document outlines the breaking changes and upgrade steps between major versions.
 
+## From 3.1.7 to the next release
+
+#### Connection settings now apply without `auth`
+
+`username`, `password`, `use_tls`, `timeout` and `alive_interval` used to be ignored unless the connection had `'auth' => true`. They now always apply, so check that the values in your `.env` are correct. Set `'auth' => false` on a connection to never send credentials.
+
+#### Self-signed TLS certificates are rejected by default
+
+Accepting them lets anyone on the network path intercept the connection.
+
+- If you published the config before this release, it still contains `'self_signed_allowed' => true`. Change it to `false`.
+- If your broker uses a private CA, make PHP trust it with `openssl.cafile` in `php.ini`. To accept any self-signed certificate, set `'self_signed_allowed' => true` on that connection.
+
+#### Events and logs contain the connection name
+
+`MqttMessageReceived::$broker` and `mqtt_loggers.broker` now contain the connection name (`default`) instead of a generated process name (`host-ab12`). `MqttListener` subclasses did not run before because of this, and listen to the `default` connection unless they set `$handleBroker`.
+
+#### Only one supervisor per machine
+
+`php artisan mqtt-broadcast` now refuses to start while another one is running on the same machine for the same application. To run several connections, list them under one environment.
+
 ## From 2.x to 3.0 (Future Release)
 
 ### Breaking Changes

@@ -21,9 +21,6 @@ class MessageLogController extends Controller
      * - Order by created_at desc
      *
      * Only works if logging is enabled in config.
-     *
-     * @param  Request  $request
-     * @return JsonResponse
      */
     public function index(Request $request): JsonResponse
     {
@@ -62,8 +59,8 @@ class MessageLogController extends Controller
                     'id' => $log->id,
                     'broker' => $log->broker,
                     'topic' => $log->topic,
-                    'message' => $this->formatMessage($log->message),
-                    'message_preview' => $this->getMessagePreview($log->message),
+                    'message' => $this->formatMessage($log->payload()),
+                    'message_preview' => $this->getMessagePreview($log->payload()),
                     'created_at' => $log->created_at->toIso8601String(),
                     'created_at_human' => $log->created_at->diffForHumans(),
                 ];
@@ -82,9 +79,6 @@ class MessageLogController extends Controller
 
     /**
      * Get details for a specific message.
-     *
-     * @param  int  $id
-     * @return JsonResponse
      */
     public function show(int $id): JsonResponse
     {
@@ -108,8 +102,8 @@ class MessageLogController extends Controller
                 'broker' => $log->broker,
                 'topic' => $log->topic,
                 'message' => $log->message, // Full message
-                'is_json' => $this->isJson($log->message),
-                'message_parsed' => $this->parseMessage($log->message),
+                'is_json' => $this->isJson($log->payload()),
+                'message_parsed' => $this->parseMessage($log->payload()),
                 'created_at' => $log->created_at->toIso8601String(),
                 'created_at_human' => $log->created_at->diffForHumans(),
             ],
@@ -120,8 +114,6 @@ class MessageLogController extends Controller
      * Get available topics.
      *
      * Returns list of unique topics with message counts.
-     *
-     * @return JsonResponse
      */
     public function topics(): JsonResponse
     {
@@ -154,7 +146,7 @@ class MessageLogController extends Controller
      */
     protected function formatMessage(?string $message): ?string
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 
@@ -173,7 +165,7 @@ class MessageLogController extends Controller
      */
     protected function getMessagePreview(?string $message): ?string
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 
@@ -181,8 +173,8 @@ class MessageLogController extends Controller
             ? json_encode(json_decode($message), JSON_UNESCAPED_SLASHES)
             : $message;
 
-        if (strlen($preview) > 100) {
-            return substr($preview, 0, 100).'...';
+        if (mb_strlen($preview) > 100) {
+            return mb_strcut($preview, 0, 100).'...';
         }
 
         return $preview;
@@ -193,7 +185,7 @@ class MessageLogController extends Controller
      */
     protected function isJson(?string $string): bool
     {
-        if (! $string) {
+        if ($string === null) {
             return false;
         }
 
@@ -207,7 +199,7 @@ class MessageLogController extends Controller
      */
     protected function parseMessage(?string $message): mixed
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 

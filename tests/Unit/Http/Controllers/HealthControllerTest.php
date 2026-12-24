@@ -21,11 +21,10 @@ beforeEach(function () {
  * HEALTH CHECK ENDPOINT TESTS
  * ============================================================================
  */
-
 test('health endpoint returns 200 when brokers are active', function () {
     // Create active broker (heartbeat within 2 minutes)
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -35,11 +34,11 @@ test('health endpoint returns 200 when brokers are active', function () {
 
     // Create master supervisor entry in cache
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-host', [
         'pid' => 12345,
         'started_at' => now()->subMinutes(10),
-        'memory' => 50 * 1024 * 1024, // 50 MB
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0, // 50 MB
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/health');
@@ -68,7 +67,7 @@ test('health endpoint returns 200 when brokers are active', function () {
 test('health endpoint returns 503 when no brokers are active', function () {
     // Create stale broker (heartbeat older than 2 minutes)
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -80,8 +79,8 @@ test('health endpoint returns 503 when no brokers are active', function () {
     Cache::put('master-supervisor', [
         'pid' => 12345,
         'started_at' => now()->subMinutes(10),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0,
+        'supervisors' => 1,
     ], 3600);
 
     $response = $this->get('/mqtt-broadcast/api/health');
@@ -107,7 +106,7 @@ test('health endpoint returns 503 when no brokers are active', function () {
 test('health endpoint returns 503 when master supervisor is not running', function () {
     // Create active broker
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -133,7 +132,7 @@ test('health endpoint returns 503 when master supervisor is not running', functi
 
 test('health endpoint includes master supervisor details', function () {
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -143,11 +142,11 @@ test('health endpoint includes master supervisor details', function () {
 
     $startedAt = now()->subMinutes(30);
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-host', [
         'pid' => 12345,
         'started_at' => $startedAt,
-        'memory' => 100 * 1024 * 1024, // 100 MB
-        'supervisors_count' => 3,
+        'memory_mb' => 100.0, // 100 MB
+        'supervisors' => 3,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/health');
@@ -172,7 +171,7 @@ test('health endpoint includes master supervisor details', function () {
 
 test('health endpoint shows memory status as pass when under 80%', function () {
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -184,11 +183,11 @@ test('health endpoint shows memory status as pass when under 80%', function () {
     config(['mqtt-broadcast.memory.threshold_mb' => 128]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-host', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 50 * 1024 * 1024, // 50 MB
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0, // 50 MB
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/health');
@@ -205,7 +204,7 @@ test('health endpoint shows memory status as pass when under 80%', function () {
 
 test('health endpoint shows memory status as warn when between 80% and 100%', function () {
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -217,11 +216,11 @@ test('health endpoint shows memory status as warn when between 80% and 100%', fu
     config(['mqtt-broadcast.memory.threshold_mb' => 100]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-host', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 90 * 1024 * 1024, // 90 MB
-        'supervisors_count' => 1,
+        'memory_mb' => 90.0, // 90 MB
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/health');
@@ -238,7 +237,7 @@ test('health endpoint shows memory status as warn when between 80% and 100%', fu
 
 test('health endpoint shows memory status as critical when over 100%', function () {
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -250,11 +249,11 @@ test('health endpoint shows memory status as critical when over 100%', function 
     config(['mqtt-broadcast.memory.threshold_mb' => 100]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-host', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 150 * 1024 * 1024, // 150 MB
-        'supervisors_count' => 1,
+        'memory_mb' => 150.0, // 150 MB
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/health');
@@ -271,7 +270,7 @@ test('health endpoint shows memory status as critical when over 100%', function 
 
 test('health endpoint includes queue size', function () {
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -280,11 +279,11 @@ test('health endpoint includes queue size', function () {
     ]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-host', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0,
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/health');

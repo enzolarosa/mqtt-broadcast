@@ -21,10 +21,6 @@ class HealthController extends Controller
      * load balancers, and Kubernetes health checks.
      *
      * Returns HTTP 200 if healthy, 503 if unhealthy.
-     *
-     * @param  BrokerRepository  $brokerRepository
-     * @param  MasterSupervisorRepository  $masterRepository
-     * @return JsonResponse
      */
     public function check(
         BrokerRepository $brokerRepository,
@@ -35,9 +31,7 @@ class HealthController extends Controller
             return $broker->last_heartbeat_at > now()->subMinutes(2);
         });
 
-        // Find master supervisor using configured name
-        $masterName = config('mqtt-broadcast.master_supervisor.name', 'master');
-        $masterSupervisor = $masterRepository->find($masterName);
+        $masterSupervisor = $masterRepository->findForBrokers($brokers);
 
         // System is healthy if:
         // 1. At least one broker is active
@@ -85,7 +79,6 @@ class HealthController extends Controller
      * Extract master supervisor data for response.
      *
      * @param  mixed  $masterSupervisor
-     * @return array|null
      */
     protected function getMasterSupervisorData($masterSupervisor): ?array
     {
@@ -96,14 +89,13 @@ class HealthController extends Controller
         // Handle both array and object formats
         $data = is_array($masterSupervisor) ? $masterSupervisor : (array) $masterSupervisor;
 
-        $memory = $data['memory'] ?? 0;
         $startedAt = $data['started_at'] ?? null;
 
         return [
             'pid' => $data['pid'] ?? null,
             'uptime_seconds' => $startedAt ? \Carbon\Carbon::parse($startedAt)->diffInSeconds(now(), false) : 0,
-            'memory_mb' => round($memory / 1024 / 1024, 2),
-            'supervisors_count' => $data['supervisors_count'] ?? 0,
+            'memory_mb' => $data['memory_mb'] ?? 0,
+            'supervisors_count' => $data['supervisors'] ?? 0,
         ];
     }
 
@@ -111,7 +103,6 @@ class HealthController extends Controller
      * Check memory status against configured threshold.
      *
      * @param  mixed  $masterSupervisor
-     * @return array
      */
     protected function checkMemoryStatus($masterSupervisor): array
     {
@@ -123,10 +114,10 @@ class HealthController extends Controller
         }
 
         $data = is_array($masterSupervisor) ? $masterSupervisor : (array) $masterSupervisor;
-        $memory = $data['memory'] ?? 0;
-        $thresholdBytes = config('mqtt-broadcast.memory.threshold_mb', 128) * 1024 * 1024;
+        $memory = $data['memory_mb'] ?? 0;
+        $threshold = config('mqtt-broadcast.memory.threshold_mb', 128);
 
-        $usagePercent = $thresholdBytes > 0 ? ($memory / $thresholdBytes) * 100 : 0;
+        $usagePercent = $threshold > 0 ? ($memory / $threshold) * 100 : 0;
 
         if ($usagePercent >= 100) {
             return [

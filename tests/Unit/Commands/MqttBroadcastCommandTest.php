@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
-use enzolarosa\MqttBroadcast\Models\BrokerProcess;
-use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,10 +37,11 @@ afterEach(function () {
 test('command fails if master supervisor already running on this machine', function () {
     // Setup: Create a master supervisor entry (simulate already running)
     $masterRepo = new MasterSupervisorRepository();
-    $masterName = ProcessIdentifier::generateName('master');
+    $masterName = ProcessIdentifier::masterName();
 
     $masterRepo->update($masterName, [
-        'pid' => getmypid(),
+        'pid' => posix_getppid(),
+        'updated_at' => now()->getTimestamp(),
         'status' => 'running',
         'supervisors' => 0,
     ]);

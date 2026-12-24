@@ -52,7 +52,7 @@ class TestCase extends Orchestra
             'alive_interval' => 60,
             'timeout' => 3,
             'use_tls' => false,
-            'self_signed_allowed' => true,
+            'self_signed_allowed' => false,
             'max_retries' => 20,
             'max_retry_delay' => 60,
             'terminate_on_max_retries' => false,

@@ -25,6 +25,14 @@ class ProcessIdentifier
     }
 
     /**
+     * Get the name of the master supervisor of a machine (one per machine).
+     */
+    public static function masterName(?string $hostname = null): string
+    {
+        return config('mqtt-broadcast.master_supervisor.name', 'master').'-'.($hostname ?? static::hostname());
+    }
+
+    /**
      * Generate a unique name for the current process.
      *
      * Format:

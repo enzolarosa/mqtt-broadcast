@@ -227,7 +227,7 @@ When the published provider exists, Laravel resolves it (not the base) because a
 | `prefix` | string | `''` | Topic prefix prepended to all published/subscribed topics |
 | `use_tls` | bool | `false` | Enable TLS/SSL encryption |
 | `clientId` | string\|null | `null` | MQTT client ID. Auto-generated UUID if not set |
-| `auth` | bool | `false` | Enable authentication. When true, `username` and `password` are required and validated |
+| `auth` | bool | `true` when `username` is set | Send credentials. When explicitly `true`, `username` and `password` are required and validated. Set to `false` to never send them |
 | `qos` | int | `0` | Per-connection QoS override (0, 1, or 2) |
 | `retain` | bool | `false` | Per-connection retain flag override |
 | `clean_session` | bool | `false` | Per-connection clean session override |
@@ -303,7 +303,7 @@ Only connections listed for the current environment are supervised.
 | `defaults.connection.clean_session` | `false` | Start with clean session on connect |
 | `defaults.connection.alive_interval` | `60` | Keep-alive ping interval (seconds) |
 | `defaults.connection.timeout` | `3` | Connection timeout (seconds) |
-| `defaults.connection.self_signed_allowed` | `true` | Accept self-signed TLS certificates |
+| `defaults.connection.self_signed_allowed` | `false` | Accept self-signed TLS certificates |
 | `defaults.connection.max_retries` | `20` | Max reconnection attempts before circuit breaker |
 | `defaults.connection.max_retry_delay` | `60` | Max delay between retries (exponential backoff cap) |
 | `defaults.connection.max_failure_duration` | `3600` | Max total failure duration before giving up (seconds) |
@@ -422,7 +422,7 @@ This means a broker config with `'port' => 99999` will pass the facade-level che
 
 - **Invalid host/port**: `MqttConnectionConfig::fromConnection()` validates all config values at supervisor startup. Invalid config causes immediate failure with a descriptive exception.
 - **Missing connection in environment**: If `environments.{env}` references a connection not defined in `connections`, the supervisor throws at startup.
-- **Auth without credentials**: Only validated when `auth` key is explicitly `true`. If `auth` is `false` (default) or absent, `username`/`password` are passed through without validation — they may be used by `MqttClientFactory::getConnectionSettings()` if present, but won't cause a validation error.
+- **Auth without credentials**: Only validated when `auth` key is explicitly `true`. If `auth` is absent, credentials are sent whenever `username` is set, without validating them. If `auth` is `false`, they are never sent.
 - **Port out of range**: `MqttConnectionConfig` validates port is between 1 and 65535. Numeric strings are accepted and cast to int.
 - **QoS out of range**: Must be 0, 1, or 2. Non-integer types throw `MqttBroadcastException`.
 - **Zero or negative timeout/alive_interval**: Must be positive integers. Zero triggers validation exception.

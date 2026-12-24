@@ -37,11 +37,11 @@ test('stats endpoint returns dashboard statistics', function () {
 
     // Create master supervisor
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-broker', [
         'pid' => 12345,
         'started_at' => now()->subHour(),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 2,
+        'memory_mb' => 50.0,
+        'supervisors' => 2,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/stats');
@@ -83,11 +83,11 @@ test('stats endpoint shows correct memory usage percentage', function () {
     config(['mqtt-broadcast.memory.threshold_mb' => 128]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-broker', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 64 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 64.0,
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/stats');
@@ -132,11 +132,11 @@ test('stats endpoint includes message counts when logging enabled', function () 
     ]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-broker', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0,
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/stats');
@@ -164,11 +164,11 @@ test('stats endpoint shows stopped status when no active brokers', function () {
     ]);
 
     $masterRepo = new MasterSupervisorRepository();
-    $masterRepo->update('master', [
+    $masterRepo->update('master-broker', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0,
+        'supervisors' => 1,
     ]);
 
     $response = $this->get('/mqtt-broadcast/api/stats');

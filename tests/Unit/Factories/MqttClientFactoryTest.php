@@ -151,21 +151,67 @@ class MqttClientFactoryTest extends TestCase
     }
 
     /**
-     * EDGE CASE 5: Returns null settings for non-authenticated connection
+     * EDGE CASE 5: Applies connection settings without credentials
      */
-    public function test_it_returns_null_settings_for_non_authenticated_connection(): void
+    public function test_it_applies_tls_and_timeouts_without_credentials(): void
+    {
+        Config::set('mqtt-broadcast.connections.test', [
+            'host' => '127.0.0.1',
+            'port' => 8883,
+            'use_tls' => true,
+            'timeout' => 7,
+            'alive_interval' => 20,
+        ]);
+
+        $settings = $this->factory->getConnectionSettings('test')['settings'];
+
+        $this->assertTrue($settings->shouldUseTls());
+        $this->assertFalse($settings->isTlsSelfSignedAllowed());
+        $this->assertSame(7, $settings->getConnectTimeout());
+        $this->assertSame(20, $settings->getKeepAliveInterval());
+        $this->assertNull($settings->getUsername());
+    }
+
+    public function test_it_sends_credentials_when_only_username_and_password_are_configured(): void
+    {
+        Config::offsetUnset('mqtt-broadcast.defaults.connection.auth');
+        Config::set('mqtt-broadcast.connections.test', [
+            'host' => '127.0.0.1',
+            'port' => 1883,
+            'username' => 'user',
+            'password' => 'secret',
+        ]);
+
+        $settings = $this->factory->getConnectionSettings('test')['settings'];
+
+        $this->assertSame('user', $settings->getUsername());
+        $this->assertSame('secret', $settings->getPassword());
+    }
+
+    public function test_it_does_not_send_credentials_when_auth_is_disabled(): void
     {
         Config::set('mqtt-broadcast.connections.test', [
             'host' => '127.0.0.1',
             'port' => 1883,
             'auth' => false,
+            'username' => 'user',
+            'password' => 'secret',
         ]);
 
-        $result = $this->factory->getConnectionSettings('test');
+        $this->assertNull($this->factory->getConnectionSettings('test')['settings']->getUsername());
+    }
 
-        $this->assertIsArray($result);
-        $this->assertNull($result['settings']);
-        $this->assertFalse($result['cleanSession']);
+    public function test_it_ignores_an_empty_username(): void
+    {
+        Config::offsetUnset('mqtt-broadcast.defaults.connection.auth');
+        Config::set('mqtt-broadcast.connections.test', [
+            'host' => '127.0.0.1',
+            'port' => 1883,
+            'username' => '',
+            'password' => '',
+        ]);
+
+        $this->assertNull($this->factory->getConnectionSettings('test')['settings']->getUsername());
     }
 
     /**

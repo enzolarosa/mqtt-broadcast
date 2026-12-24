@@ -11,6 +11,7 @@ use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Queue;
+use Throwable;
 
 class DashboardStatsController extends Controller
 {
@@ -23,10 +24,6 @@ class DashboardStatsController extends Controller
      * - Memory usage
      * - Queue pending jobs
      * - Master supervisor status
-     *
-     * @param  BrokerRepository  $brokerRepository
-     * @param  MasterSupervisorRepository  $masterRepository
-     * @return JsonResponse
      */
     public function index(
         BrokerRepository $brokerRepository,
@@ -37,8 +34,7 @@ class DashboardStatsController extends Controller
             return $broker->last_heartbeat_at > now()->subMinutes(2);
         });
 
-        $masterName = config('mqtt-broadcast.master_supervisor.name', 'master');
-        $masterSupervisor = $masterRepository->find($masterName);
+        $masterSupervisor = $masterRepository->findForBrokers($brokers);
 
         // Calculate messages per minute (if logging enabled)
         $messagesPerMinute = 0;
@@ -56,7 +52,7 @@ class DashboardStatsController extends Controller
 
         try {
             $queuePending = Queue::size($queueName);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $queuePending = 0;
         }
 
@@ -90,7 +86,7 @@ class DashboardStatsController extends Controller
 
                 // Memory
                 'memory' => [
-                    'current_mb' => $masterSupervisor ? round(($masterData['memory'] ?? 0) / 1024 / 1024, 2) : 0,
+                    'current_mb' => $masterData['memory_mb'] ?? 0,
                     'threshold_mb' => config('mqtt-broadcast.memory.threshold_mb', 128),
                     'usage_percent' => $this->calculateMemoryUsagePercent($masterData),
                 ],
@@ -112,14 +108,14 @@ class DashboardStatsController extends Controller
      */
     protected function calculateMemoryUsagePercent(array $masterData): float
     {
-        $memory = $masterData['memory'] ?? 0;
-        $thresholdBytes = config('mqtt-broadcast.memory.threshold_mb', 128) * 1024 * 1024;
+        $memory = $masterData['memory_mb'] ?? 0;
+        $threshold = config('mqtt-broadcast.memory.threshold_mb', 128);
 
-        if ($thresholdBytes <= 0) {
+        if ($threshold <= 0) {
             return 0;
         }
 
-        return round(($memory / $thresholdBytes) * 100, 1);
+        return round(($memory / $threshold) * 100, 1);
     }
 
     /**
@@ -133,6 +129,6 @@ class DashboardStatsController extends Controller
             return 0;
         }
 
-        return (int) now()->diffInSeconds(\Carbon\Carbon::parse($startedAt), false);
+        return (int) \Carbon\Carbon::parse($startedAt)->diffInSeconds(now(), false);
     }
 }

@@ -11,6 +11,8 @@ use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\MqttBroadcast;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
+use Exception;
+use InvalidArgumentException;
 use PhpMqtt\Client\MqttClient;
 use Throwable;
 
@@ -27,9 +29,9 @@ use Throwable;
  * Exceptions are caught and passed to the output callback, allowing the caller
  * to decide on error reporting/logging strategy (no automatic report() calls).
  *
- * @see \enzolarosa\MqttBroadcast\Supervisors\MasterSupervisor
+ * @see MasterSupervisor
  */
-class BrokerSupervisor implements Terminable, Pausable
+class BrokerSupervisor implements Pausable, Terminable
 {
     /**
      * The MQTT client instance.
@@ -98,7 +100,7 @@ class BrokerSupervisor implements Terminable, Pausable
      * @param  Closure|null  $output  Optional callback for output messages (type, line)
      * @param  array|null  $options  Optional configuration overrides
      *
-     * @throws \InvalidArgumentException If configuration values are invalid
+     * @throws InvalidArgumentException If configuration values are invalid
      */
     public function __construct(
         protected string $brokerName,
@@ -108,24 +110,24 @@ class BrokerSupervisor implements Terminable, Pausable
         protected ?Closure $output = null,
         ?array $options = null
     ) {
-        // Load reconnection settings from config or options
-        $this->maxRetries = $options['max_retries'] ??
+        // Load reconnection settings from config or options (env values arrive as strings)
+        $this->maxRetries = (int) ($options['max_retries'] ??
             config("mqtt-broadcast.connections.{$connection}.max_retries") ??
-            config('mqtt-broadcast.defaults.connection.max_retries', 20);
+            config('mqtt-broadcast.defaults.connection.max_retries', 20));
 
-        $this->terminateOnMaxRetries = $options['terminate_on_max_retries'] ??
+        $this->terminateOnMaxRetries = (bool) ($options['terminate_on_max_retries'] ??
             config("mqtt-broadcast.connections.{$connection}.terminate_on_max_retries") ??
-            config('mqtt-broadcast.defaults.connection.terminate_on_max_retries', false);
+            config('mqtt-broadcast.defaults.connection.terminate_on_max_retries', false));
 
-        $this->maxRetryDelay = $options['max_retry_delay'] ??
+        $this->maxRetryDelay = (int) ($options['max_retry_delay'] ??
             config("mqtt-broadcast.connections.{$connection}.max_retry_delay") ??
-            config('mqtt-broadcast.defaults.connection.max_retry_delay', 60);
+            config('mqtt-broadcast.defaults.connection.max_retry_delay', 60));
 
         // Load maximum failure duration (circuit breaker timeout)
         // Check per-connection override first, then global default
-        $this->maxFailureDuration = $options['max_failure_duration'] ??
+        $this->maxFailureDuration = (int) ($options['max_failure_duration'] ??
             config("mqtt-broadcast.connections.{$connection}.max_failure_duration") ??
-            config('mqtt-broadcast.defaults.connection.max_failure_duration', 3600);
+            config('mqtt-broadcast.defaults.connection.max_failure_duration', 3600));
 
         // Validate configuration values
         $this->validateReconnectionConfig();
@@ -141,30 +143,6 @@ class BrokerSupervisor implements Terminable, Pausable
         // This ensures the broker is tracked for health monitoring and terminate commands
         // Following Horizon pattern: supervisor self-registers on instantiation
         $this->repository->create($this->brokerName, $this->connection);
-    }
-
-    /**
-     * Validate reconnection configuration values.
-     *
-     * @throws \InvalidArgumentException If any value is invalid
-     */
-    protected function validateReconnectionConfig(): void
-    {
-        if ($this->maxRetries < 1) {
-            throw new \InvalidArgumentException('max_retries must be at least 1');
-        }
-
-        if ($this->maxRetryDelay < 1) {
-            throw new \InvalidArgumentException('max_retry_delay must be at least 1');
-        }
-
-        if ($this->maxFailureDuration < 1) {
-            throw new \InvalidArgumentException('max_failure_duration must be at least 1');
-        }
-
-        if (! is_bool($this->terminateOnMaxRetries)) {
-            throw new \InvalidArgumentException('terminate_on_max_retries must be boolean');
-        }
     }
 
     /**
@@ -213,6 +191,91 @@ class BrokerSupervisor implements Terminable, Pausable
 
             // Mark client as disconnected to trigger reconnection
             $this->client = null;
+        }
+    }
+
+    /**
+     * Pause the supervisor.
+     *
+     * Stops processing MQTT messages but keeps the connection alive.
+     * The monitor() method will return early when paused.
+     */
+    public function pause(): void
+    {
+        $this->working = false;
+    }
+
+    /**
+     * Continue the supervisor.
+     *
+     * Resumes processing MQTT messages after being paused.
+     */
+    public function continue(): void
+    {
+        $this->working = true;
+    }
+
+    /**
+     * Terminate the supervisor.
+     *
+     * Performs graceful shutdown:
+     * 1. Stops accepting new messages
+     * 2. Disconnects from MQTT broker
+     * 3. Removes broker record from repository
+     *
+     * Disconnect errors are silently swallowed to ensure cleanup completes.
+     *
+     * @param  int  $status  Exit status code (unused, for interface compatibility)
+     */
+    public function terminate($status = 0): void
+    {
+        $this->working = false;
+
+        // Disconnect from MQTT broker if connected
+        if ($this->client?->isConnected()) {
+            try {
+                $this->client->disconnect();
+            } catch (Throwable $e) {
+                // Swallow disconnect errors to ensure repository cleanup
+                // The connection is being terminated anyway
+            }
+        }
+
+        // Remove broker record from database
+        $this->repository->delete($this->brokerName);
+    }
+
+    /**
+     * Check if the supervisor is currently working.
+     *
+     * @return bool True if the supervisor is active and processing messages
+     */
+    public function isWorking(): bool
+    {
+        return $this->working;
+    }
+
+    /**
+     * Validate reconnection configuration values.
+     *
+     * @throws InvalidArgumentException If any value is invalid
+     */
+    protected function validateReconnectionConfig(): void
+    {
+        if ($this->maxRetries < 1) {
+            throw new InvalidArgumentException('max_retries must be at least 1');
+        }
+
+        if ($this->maxRetryDelay < 1) {
+            throw new InvalidArgumentException('max_retry_delay must be at least 1');
+        }
+
+        if ($this->maxFailureDuration < 1) {
+            throw new InvalidArgumentException('max_failure_duration must be at least 1');
+        }
+
+        if (! is_bool($this->terminateOnMaxRetries)) {
+            throw new InvalidArgumentException('terminate_on_max_retries must be boolean');
         }
     }
 
@@ -330,7 +393,7 @@ class BrokerSupervisor implements Terminable, Pausable
      * Creates a new MQTT client using the factory, connects to the broker,
      * and subscribes to all topics matching the configured prefix pattern.
      *
-     * @throws \Exception If connection or subscription fails
+     * @throws Exception If connection or subscription fails
      */
     protected function connect(): void
     {
@@ -338,20 +401,14 @@ class BrokerSupervisor implements Terminable, Pausable
 
         $this->client = $this->clientFactory->create($this->connection);
 
-        // Get connection settings for authentication
         $connectionInfo = $this->clientFactory->getConnectionSettings($this->connection);
 
-        // Connect with or without authentication
-        if ($connectionInfo['settings']) {
-            $this->client->connect(
-                $connectionInfo['settings'],
-                $connectionInfo['cleanSession']
-            );
-        } else {
-            $this->client->connect();
-        }
+        $this->client->connect(
+            $connectionInfo['settings'],
+            $connectionInfo['cleanSession']
+        );
 
-        $this->output('info', "✓ Connected successfully");
+        $this->output('info', '✓ Connected successfully');
 
         // Get subscription configuration
         $config = config("mqtt-broadcast.connections.{$this->connection}");
@@ -382,78 +439,17 @@ class BrokerSupervisor implements Terminable, Pausable
     protected function handleMessage(string $topic, string $message): void
     {
         // Truncate long messages for display
-        $displayMessage = strlen($message) > 100
-            ? substr($message, 0, 100) . '...'
+        $displayMessage = mb_strlen($message) > 100
+            ? mb_substr($message, 0, 100).'...'
             : $message;
 
         $this->output('info', sprintf('📨 Message received on topic [%s]: %s', $topic, $displayMessage));
 
         try {
-            MqttBroadcast::received($topic, $message, $this->brokerName);
+            MqttBroadcast::received($topic, $message, $this->connection);
         } catch (Throwable $e) {
             $this->output('error', $e->getMessage());
         }
-    }
-
-    /**
-     * Pause the supervisor.
-     *
-     * Stops processing MQTT messages but keeps the connection alive.
-     * The monitor() method will return early when paused.
-     */
-    public function pause(): void
-    {
-        $this->working = false;
-    }
-
-    /**
-     * Continue the supervisor.
-     *
-     * Resumes processing MQTT messages after being paused.
-     */
-    public function continue(): void
-    {
-        $this->working = true;
-    }
-
-    /**
-     * Terminate the supervisor.
-     *
-     * Performs graceful shutdown:
-     * 1. Stops accepting new messages
-     * 2. Disconnects from MQTT broker
-     * 3. Removes broker record from repository
-     *
-     * Disconnect errors are silently swallowed to ensure cleanup completes.
-     *
-     * @param  int  $status  Exit status code (unused, for interface compatibility)
-     */
-    public function terminate($status = 0): void
-    {
-        $this->working = false;
-
-        // Disconnect from MQTT broker if connected
-        if ($this->client?->isConnected()) {
-            try {
-                $this->client->disconnect();
-            } catch (Throwable $e) {
-                // Swallow disconnect errors to ensure repository cleanup
-                // The connection is being terminated anyway
-            }
-        }
-
-        // Remove broker record from database
-        $this->repository->delete($this->brokerName);
-    }
-
-    /**
-     * Check if the supervisor is currently working.
-     *
-     * @return bool True if the supervisor is active and processing messages
-     */
-    public function isWorking(): bool
-    {
-        return $this->working;
     }
 
     /**

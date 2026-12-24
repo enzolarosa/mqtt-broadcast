@@ -15,7 +15,7 @@ beforeEach(function () {
 
     // Create a healthy system for testing
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -23,11 +23,11 @@ beforeEach(function () {
         'last_heartbeat_at' => now(),
     ]);
 
-    (new MasterSupervisorRepository())->update('master', [
+    (new MasterSupervisorRepository())->update('master-host', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0,
+        'supervisors' => 1,
     ]);
 });
 
@@ -44,7 +44,6 @@ afterEach(function () {
  * AUTHORIZATION MIDDLEWARE TESTS
  * ============================================================================
  */
-
 test('authorize middleware allows access in local environment', function () {
     $this->app['env'] = 'local';
 
@@ -76,7 +75,7 @@ test('authorize middleware allows access in production with custom gate', functi
 test('authorize middleware can check user permissions', function () {
     $this->app['env'] = 'production';
 
-    $user = new \Illuminate\Auth\GenericUser(['email' => 'admin@example.com']);
+    $user = new Illuminate\Auth\GenericUser(['email' => 'admin@example.com']);
 
     Gate::define('viewMqttBroadcast', function ($checkedUser = null) {
         if ($checkedUser === null) {
@@ -96,7 +95,7 @@ test('authorize middleware can check user permissions', function () {
 test('authorize middleware denies unauthorized users', function () {
     $this->app['env'] = 'production';
 
-    $user = new \Illuminate\Auth\GenericUser(['email' => 'unauthorized@example.com']);
+    $user = new Illuminate\Auth\GenericUser(['email' => 'unauthorized@example.com']);
 
     Gate::define('viewMqttBroadcast', function ($checkedUser = null) {
         if ($checkedUser === null) {

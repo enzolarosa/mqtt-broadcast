@@ -167,7 +167,30 @@ test('second process fails when master already running', function () {
 
     expect(waitForExit($second))->toBe(1)
         ->and(stream_get_contents($second['output']))->toContain('already running');
-})->skip('Known bug: the master name contains a random token, so a running master is never found');
+});
+
+test('a master that was killed does not block a restart', function () {
+    $killed = startMqttBroadcast($this);
+    waitForStart();
+    proc_terminate($killed['handle'], SIGKILL);
+    waitForExit($killed);
+    BrokerProcess::query()->delete();
+
+    startMqttBroadcast($this);
+
+    expect(waitUntil(fn () => BrokerProcess::count() > 0))->toBeTrue();
+});
+
+test('health finds the running master', function () {
+    config(['cache.default' => 'database', 'cache.stores.database.connection' => 'lifecycle', 'app.env' => 'local']);
+    $this->app['env'] = 'local';
+    startMqttBroadcast($this);
+    waitForStart();
+
+    $healthy = waitUntil(fn () => $this->getJson('/mqtt-broadcast/api/health')->json('checks.master_running.status') === 'pass');
+
+    expect($healthy)->toBeTrue();
+});
 
 test('process respects environment option', function () {
     startMqttBroadcast($this, ['--environment=production'], appEnv: 'unconfigured');

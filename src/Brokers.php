@@ -20,10 +20,9 @@ use Throwable;
  * - BrokerSupervisor for broker monitoring and management
  * - MqttClientFactory for MQTT client creation
  * - BrokerRepository for broker persistence operations
- *
- * @see \enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor
- * @see \enzolarosa\MqttBroadcast\Factories\MqttClientFactory
- * @see \enzolarosa\MqttBroadcast\Repositories\BrokerRepository
+ * @see BrokerSupervisor
+ * @see Factories\MqttClientFactory
+ * @see Repositories\BrokerRepository
  */
 class Brokers implements Terminable
 {
@@ -49,7 +48,7 @@ class Brokers implements Terminable
     {
         static $token;
 
-        if (!$token) {
+        if (! $token) {
             $token = Str::random(4);
         }
 
@@ -118,7 +117,7 @@ class Brokers implements Terminable
             $keepAliveInterval = config("mqtt-broadcast.connections.$connection.alive_interval", 60);
             $connectionTimeout = config("mqtt-broadcast.connections.$connection.timeout", 3);
             $useTls = config("mqtt-broadcast.connections.$connection.use_tls", true);
-            $selfSignedAllowed = config("mqtt-broadcast.connections.$connection.self_signed_allowed", true);
+            $selfSignedAllowed = config("mqtt-broadcast.connections.$connection.self_signed_allowed", false);
 
             $connectionSettings = (new ConnectionSettings)
                 ->setKeepAliveInterval($keepAliveInterval)
@@ -157,7 +156,7 @@ class Brokers implements Terminable
 
         $this->client = $this->client($this->broker->name);
 
-        if (!$this->client->isConnected()) {
+        if (! $this->client->isConnected()) {
             $this->client->connect();
         }
 

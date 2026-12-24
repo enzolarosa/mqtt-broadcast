@@ -73,7 +73,7 @@ return [
 
     'path' => env('MQTT_BROADCAST_PATH', 'mqtt-broadcast'),
     'domain' => env('MQTT_BROADCAST_DOMAIN', null),
-    'middleware' => ['web', \enzolarosa\MqttBroadcast\Http\Middleware\Authorize::class],
+    'middleware' => ['web', enzolarosa\MqttBroadcast\Http\Middleware\Authorize::class],
 
     /*
     |--------------------------------------------------------------------------
@@ -125,7 +125,7 @@ return [
             'clean_session' => false,      // Clean session flag
             'alive_interval' => 60,        // Keep-alive interval (seconds)
             'timeout' => 3,                // Connection timeout (seconds)
-            'self_signed_allowed' => true, // Allow self-signed TLS certificates
+            'self_signed_allowed' => false, // Allow self-signed TLS certificates (insecure)
 
             // Reconnection behavior
             'max_retries' => env('MQTT_MAX_RETRIES', 20),

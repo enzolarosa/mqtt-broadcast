@@ -63,10 +63,41 @@ class MemoryManager
 
         if ($this->loopIteration % $gcInterval === 0) {
             $this->performGarbageCollection();
+
             return $this->checkMemoryThreshold();
         }
 
         return true;
+    }
+
+    /**
+     * Get current memory statistics.
+     *
+     * @return array{current_mb: float, peak_mb: float, current_bytes: int, peak_bytes: int}
+     */
+    public function getMemoryStats(): array
+    {
+        $currentMemory = memory_get_usage(true);
+        $this->peakMemoryUsage = max($this->peakMemoryUsage, $currentMemory);
+
+        return [
+            'current_mb' => round($currentMemory / 1024 / 1024, 2),
+            'peak_mb' => round($this->peakMemoryUsage / 1024 / 1024, 2),
+            'current_bytes' => $currentMemory,
+            'peak_bytes' => $this->peakMemoryUsage,
+        ];
+    }
+
+    /**
+     * Reset the memory manager state.
+     *
+     * Useful for testing or when re-initializing a supervisor.
+     */
+    public function reset(): void
+    {
+        $this->loopIteration = 0;
+        $this->peakMemoryUsage = memory_get_usage(true);
+        $this->thresholdExceededAt = null;
     }
 
     /**
@@ -113,6 +144,7 @@ class MemoryManager
             return true;
         }
 
+        $thresholdMb = (int) $thresholdMb;
         $thresholdBytes = $thresholdMb * 1024 * 1024;
         $usagePercent = ($currentMemory / $thresholdBytes) * 100;
 
@@ -195,24 +227,6 @@ class MemoryManager
     }
 
     /**
-     * Get current memory statistics.
-     *
-     * @return array{current_mb: float, peak_mb: float, current_bytes: int, peak_bytes: int}
-     */
-    public function getMemoryStats(): array
-    {
-        $currentMemory = memory_get_usage(true);
-        $this->peakMemoryUsage = max($this->peakMemoryUsage, $currentMemory);
-
-        return [
-            'current_mb' => round($currentMemory / 1024 / 1024, 2),
-            'peak_mb' => round($this->peakMemoryUsage / 1024 / 1024, 2),
-            'current_bytes' => $currentMemory,
-            'peak_bytes' => $this->peakMemoryUsage,
-        ];
-    }
-
-    /**
      * Output a message via the callback.
      *
      * @param  string  $type  Message type (info, warning, error)
@@ -223,17 +237,5 @@ class MemoryManager
         if ($this->output !== null) {
             call_user_func($this->output, $type, $message);
         }
-    }
-
-    /**
-     * Reset the memory manager state.
-     *
-     * Useful for testing or when re-initializing a supervisor.
-     */
-    public function reset(): void
-    {
-        $this->loopIteration = 0;
-        $this->peakMemoryUsage = memory_get_usage(true);
-        $this->thresholdExceededAt = null;
     }
 }

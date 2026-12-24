@@ -163,7 +163,7 @@ class BrokerSupervisorTest extends TestCase
         Event::assertDispatched(MqttMessageReceived::class, function ($event) {
             return $event->getTopic() === 'test/topic'
                 && $event->getMessage() === 'test message'
-                && $event->getBroker() === 'test-broker';
+                && $event->getBroker() === 'mqtt-test';
         });
     }
 
@@ -719,6 +719,21 @@ class BrokerSupervisorTest extends TestCase
             }
         }
         $this->assertTrue($hasRestoredMessage, 'Should have connection restored message');
+    }
+
+    public function test_it_accepts_string_values_from_env(): void
+    {
+        config([
+            'mqtt-broadcast.defaults.connection.max_retries' => '5',
+            'mqtt-broadcast.defaults.connection.max_retry_delay' => '30',
+            'mqtt-broadcast.defaults.connection.max_failure_duration' => '600',
+        ]);
+
+        $supervisor = $this->createSupervisor(null, []);
+
+        $this->assertSame(5, $this->getProtectedProperty($supervisor, 'maxRetries'));
+        $this->assertSame(30, $this->getProtectedProperty($supervisor, 'maxRetryDelay'));
+        $this->assertSame(600, $this->getProtectedProperty($supervisor, 'maxFailureDuration'));
     }
 
     protected function createSupervisor(?callable $outputCallback = null, ?array $options = null): BrokerSupervisor
