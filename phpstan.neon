@@ -1,6 +1,5 @@
 includes:
-    - vendor/larastan/larastan/extension.neon
-    - vendor/nesbot/carbon/extension.neon
+    - phpstan-baseline.neon
 
 parameters:
 
@@ -9,9 +8,3 @@ parameters:
 
     # Level 10 is the highest level
     level: 7
-
-#    ignoreErrors:
-#        - '#PHPDoc tag @var#'
-#
-#    excludePaths:
-#        - ./*/*/FileToBeExcluded.php
