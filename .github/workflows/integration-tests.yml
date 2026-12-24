@@ -11,13 +11,10 @@ permissions:
 
 jobs:
   integration:
-    # Fork PRs run untrusted code, so they stay on GitHub-hosted runners
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
-      # Jobs publish the same host ports and container names
-      max-parallel: 1
       matrix:
         php: ['8.3', '8.6']
         laravel: ['12.*', '13.*']

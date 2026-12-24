@@ -11,8 +11,7 @@ permissions:
 
 jobs:
   test:
-    # Fork PRs run untrusted code, so they stay on GitHub-hosted runners
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
