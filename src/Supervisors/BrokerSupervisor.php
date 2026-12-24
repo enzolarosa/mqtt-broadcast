@@ -15,6 +15,7 @@ use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
 use enzolarosa\MqttBroadcast\Support\MessageLog;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
+use enzolarosa\MqttBroadcast\Support\TopicWatch;
 use Exception;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -62,6 +63,8 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     protected float $listenFor = 0;
 
     protected MessageLog $log;
+
+    protected TopicWatch $watch;
 
     /**
      * Number of consecutive connection failures.
@@ -157,6 +160,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
             onRestart: fn () => $this->restart()
         );
         $this->log = new MessageLog;
+        $this->watch = new TopicWatch($this->connection);
 
         // Register this broker in the database
         // This ensures the broker is tracked for health monitoring and terminate commands
@@ -238,6 +242,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
         try {
             $this->receiveMessages($this->client);
             $this->log->flush();
+            $this->watch->save();
             $this->heartbeat();
         } catch (Throwable $e) {
             // Operational error (not connection) - log and attempt reconnect
@@ -293,6 +298,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
         $this->disconnect();
 
         $this->log->flush();
+        $this->watch->save(force: true);
         $this->exitCode = $status;
 
         // Remove broker record from database
@@ -429,6 +435,9 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
         // Only reset if we had failures before
         if ($this->retryCount > 0) {
             $this->output('info', 'Connection restored successfully');
+
+            // Topics can only be silent from now on
+            $this->repository->setWorking($this->brokerName, true);
         }
 
         $this->retryCount = 0;
@@ -589,6 +598,8 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     protected function handleMessage(string $topic, string $message): void
     {
         $this->output('info', sprintf('📨 Message received on topic [%s] (%d bytes)', $topic, mb_strlen($message, '8bit')));
+
+        $this->watch->seen($topic);
 
         if (config('mqtt-broadcast.logs.enable')) {
             $this->log->add($this->connection, $topic, $message);

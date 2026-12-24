@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace enzolarosa\MqttBroadcast;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -59,6 +61,13 @@ class MqttBroadcastServiceProvider extends ServiceProvider
                 $events->listen($event, $listener);
             }
         }
+
+        // Not in the supervisor, which cannot tell that it stopped itself
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            if (array_filter((array) config('mqtt-broadcast.alerts')) || isset(Event::getRawListeners()[Events\AlertTriggered::class])) {
+                $schedule->command('mqtt-broadcast:alert')->everyMinute();
+            }
+        });
     }
 
     protected function offerPublishing(): void
@@ -87,6 +96,7 @@ class MqttBroadcastServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 Commands\InstallCommand::class,
+                Commands\MqttBroadcastAlertCommand::class,
                 Commands\MqttBroadcastCommand::class,
                 Commands\MqttBroadcastContinueCommand::class,
                 Commands\MqttBroadcastPauseCommand::class,

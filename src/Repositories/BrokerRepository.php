@@ -76,11 +76,16 @@ class BrokerRepository
 
     /**
      * Save whether a supervisor is paused. A paused supervisor still has a heartbeat.
+     * One that goes on starts to listen again.
      */
     public function setWorking(string $name, bool $working): void
     {
         BrokerProcess::where('name', $name)
-            ->update(['working' => $working, 'last_heartbeat_at' => now()]);
+            ->update([
+                'working' => $working,
+                'last_heartbeat_at' => now(),
+                ...($working ? ['started_at' => now()] : []),
+            ]);
     }
 
     /**

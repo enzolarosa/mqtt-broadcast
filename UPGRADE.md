@@ -51,7 +51,7 @@ Logged messages are deleted after 24 hours and failed messages after 7 days. **T
 
 #### Run the migrations
 
-`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, and a column to `mqtt_brokers`. Run it before you start the new version.
+`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, a column to `mqtt_brokers` and the table `mqtt_topics`. Run it before you start the new version.
 
 #### The health check is stricter and public
 
@@ -239,9 +239,16 @@ $qos = $config->qos(); // Guaranteed to be 0, 1, or 2
 
 ---
 
-## From 1.x to 2.0
+## From 1.x
 
-No breaking changes documented yet. Version 2.0 was the initial stable release with the supervisor architecture.
+You can go straight to 4.0. Read the sections above as well, and change these things in your application:
+
+- **Listeners**: `processMessage()` in your `MqttListener` classes needs the return type `: void`. Without it PHP stops with a fatal error.
+- **Default connection**: a listener without `$handleBroker` listened to `local`, and now listens to `default`. Add `protected string $handleBroker = 'local';`, or it stops without an error.
+- **Command**: `mqtt-broadcast {broker}` is now one `mqtt-broadcast` for all connections. Replace the entries in Supervisor or systemd by a single one.
+- **Environments**: list the connections of each environment, for example `'environments' => ['production' => ['local', 'remote']]`. Without this only `default` runs.
+- **Credentials**: rename `user` to `username`. Version 1 never sent the username and password, so make sure that they are correct.
+- **Tables**: `mqtt_loggers` now has a migration in the package. If your application created this table itself, try the migrations on a copy of your database first.
 
 ---
 
