@@ -17,7 +17,7 @@ abstract class MqttListener implements ListenerInterface, ShouldQueue
 {
     use InteractsWithQueue, Queueable, SerializesModels;
 
-    protected string $handleBroker = 'local';
+    protected string $handleBroker = 'default';
 
     protected string $topic = '*';
 
@@ -37,7 +37,7 @@ abstract class MqttListener implements ListenerInterface, ShouldQueue
             return;
         }
 
-        if ($topic !== $this->getTopic() && $this->getTopic() !== '*') {
+        if ($this->topic !== '*' && $topic !== $this->getTopic()) {
             return;
         }
 

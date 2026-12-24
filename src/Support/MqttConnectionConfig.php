@@ -82,14 +82,15 @@ class MqttConnectionConfig
         $aliveInterval = self::validateAliveInterval($config['alive_interval'] ?? 60, $connectionName);
 
         // Extract boolean flags with defaults
-        $auth = (bool) ($config['auth'] ?? false);
+        // Credentials are used whenever a username is set, unless auth is explicitly disabled
+        $auth = (bool) ($config['auth'] ?? filled($config['username'] ?? null));
         $retain = (bool) ($config['retain'] ?? false);
         $cleanSession = (bool) ($config['clean_session'] ?? false);
         $useTls = (bool) ($config['use_tls'] ?? false);
-        $selfSignedAllowed = (bool) ($config['self_signed_allowed'] ?? true);
+        $selfSignedAllowed = (bool) ($config['self_signed_allowed'] ?? false);
 
-        // Validate auth credentials if auth is enabled
-        if ($auth) {
+        // Validate auth credentials if auth is explicitly enabled
+        if ($config['auth'] ?? false) {
             self::validateAuthCredentials($config, $connectionName);
         }
 

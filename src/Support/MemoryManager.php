@@ -144,6 +144,7 @@ class MemoryManager
             return true;
         }
 
+        $thresholdMb = (int) $thresholdMb;
         $thresholdBytes = $thresholdMb * 1024 * 1024;
         $usagePercent = ($currentMemory / $thresholdBytes) * 100;
 

@@ -63,7 +63,7 @@ describe('MqttConnectionConfig → Creation', function () {
             ->and($config->timeout())->toBe(3)
             ->and($config->aliveInterval())->toBe(60)
             ->and($config->useTls())->toBeFalse()
-            ->and($config->selfSignedAllowed())->toBeTrue();
+            ->and($config->selfSignedAllowed())->toBeFalse();
     });
 });
 

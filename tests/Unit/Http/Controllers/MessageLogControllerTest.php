@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use enzolarosa\MqttBroadcast\Events\MqttMessageReceived;
+use enzolarosa\MqttBroadcast\Models\BrokerProcess;
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -231,3 +233,26 @@ test('topics endpoint returns active topics with counts', function () {
     expect($topics[1]['topic'])->toBe('sensors/humidity');
     expect($topics[1]['count'])->toBe(1);
 });
+
+test('received payloads of any type can be listed and shown', function (string $payload, string $message, bool $isJson) {
+    event(new MqttMessageReceived('sensors/1', $payload, 'default'));
+
+    $this->getJson('/mqtt-broadcast/api/messages')
+        ->assertOk()
+        ->assertJsonPath('data.0.message', $message);
+
+    $this->getJson('/mqtt-broadcast/api/messages/'.MqttLogger::sole()->id)
+        ->assertOk()
+        ->assertJsonPath('data.is_json', $isJson);
+
+    $broker = BrokerProcess::create(['name' => 'host-ab12', 'connection' => 'default', 'pid' => 1, 'working' => true]);
+    $this->getJson("/mqtt-broadcast/api/brokers/{$broker->id}")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.recent_messages');
+})->with([
+    'object' => ['{"temp":1}', "{\n    \"temp\": 1\n}", true],
+    'number' => ['42', '42', true],
+    'zero' => ['0', '0', true],
+    'text' => ['hello', 'hello', false],
+    'long multibyte text' => ['a'.str_repeat('è', 100), 'a'.str_repeat('è', 100), false],
+]);

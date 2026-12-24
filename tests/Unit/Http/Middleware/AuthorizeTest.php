@@ -15,7 +15,7 @@ beforeEach(function () {
 
     // Create a healthy system for testing
     BrokerProcess::create([
-        'name' => 'test-broker',
+        'name' => 'host-ab12',
         'connection' => 'default',
         'pid' => 12345,
         'working' => true,
@@ -23,11 +23,11 @@ beforeEach(function () {
         'last_heartbeat_at' => now(),
     ]);
 
-    (new MasterSupervisorRepository())->update('master', [
+    (new MasterSupervisorRepository())->update('master-host', [
         'pid' => 12345,
         'started_at' => now(),
-        'memory' => 50 * 1024 * 1024,
-        'supervisors_count' => 1,
+        'memory_mb' => 50.0,
+        'supervisors' => 1,
     ]);
 });
 

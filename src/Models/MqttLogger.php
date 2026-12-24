@@ -25,6 +25,16 @@ class MqttLogger extends Model
         'updated_at' => 'datetime',
     ];
 
+    /**
+     * The payload as text: the json cast turns JSON payloads into arrays and numbers.
+     */
+    public function payload(): ?string
+    {
+        return is_string($this->message) || $this->message === null
+            ? $this->message
+            : json_encode($this->message, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
     public function getConnectionName(): ?string
     {
         return config('mqtt-broadcast.logs.connection')

@@ -68,7 +68,7 @@ class MqttClientFactory
      *
      * @param  string  $connection  The connection name from config
      * @param  bool|null  $cleanSession  Custom clean session (null = use config)
-     * @return array{settings: ConnectionSettings|null, cleanSession: bool}
+     * @return array{settings: ConnectionSettings, cleanSession: bool}
      *
      * @throws MqttBroadcastException If connection config is not found
      */
@@ -87,27 +87,23 @@ class MqttClientFactory
      *
      * @param  MqttConnectionConfig  $config  Validated connection configuration
      * @param  bool|null  $cleanSession  Custom clean session (null = use config)
-     * @return array{settings: ConnectionSettings|null, cleanSession: bool}
+     * @return array{settings: ConnectionSettings, cleanSession: bool}
      */
     public function getConnectionSettingsFromConfig(
         MqttConnectionConfig $config,
         ?bool $cleanSession = null
     ): array {
-        // If no auth, return null settings
-        if (! $config->requiresAuth()) {
-            return [
-                'settings' => null,
-                'cleanSession' => false,
-            ];
-        }
-
         $connectionSettings = (new ConnectionSettings)
             ->setKeepAliveInterval($config->aliveInterval())
             ->setConnectTimeout($config->timeout())
             ->setUseTls($config->useTls())
-            ->setTlsSelfSignedAllowed($config->selfSignedAllowed())
-            ->setUsername($config->username())
-            ->setPassword($config->password());
+            ->setTlsSelfSignedAllowed($config->selfSignedAllowed());
+
+        if ($config->requiresAuth()) {
+            $connectionSettings = $connectionSettings
+                ->setUsername($config->username())
+                ->setPassword($config->password());
+        }
 
         // Determine clean session: custom > config
         $cleanSession = $cleanSession ?? $config->cleanSession();

@@ -59,8 +59,8 @@ class MessageLogController extends Controller
                     'id' => $log->id,
                     'broker' => $log->broker,
                     'topic' => $log->topic,
-                    'message' => $this->formatMessage($log->message),
-                    'message_preview' => $this->getMessagePreview($log->message),
+                    'message' => $this->formatMessage($log->payload()),
+                    'message_preview' => $this->getMessagePreview($log->payload()),
                     'created_at' => $log->created_at->toIso8601String(),
                     'created_at_human' => $log->created_at->diffForHumans(),
                 ];
@@ -102,8 +102,8 @@ class MessageLogController extends Controller
                 'broker' => $log->broker,
                 'topic' => $log->topic,
                 'message' => $log->message, // Full message
-                'is_json' => $this->isJson($log->message),
-                'message_parsed' => $this->parseMessage($log->message),
+                'is_json' => $this->isJson($log->payload()),
+                'message_parsed' => $this->parseMessage($log->payload()),
                 'created_at' => $log->created_at->toIso8601String(),
                 'created_at_human' => $log->created_at->diffForHumans(),
             ],
@@ -146,7 +146,7 @@ class MessageLogController extends Controller
      */
     protected function formatMessage(?string $message): ?string
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 
@@ -165,7 +165,7 @@ class MessageLogController extends Controller
      */
     protected function getMessagePreview(?string $message): ?string
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 
@@ -174,7 +174,7 @@ class MessageLogController extends Controller
             : $message;
 
         if (mb_strlen($preview) > 100) {
-            return mb_substr($preview, 0, 100).'...';
+            return mb_strcut($preview, 0, 100).'...';
         }
 
         return $preview;
@@ -185,7 +185,7 @@ class MessageLogController extends Controller
      */
     protected function isJson(?string $string): bool
     {
-        if (! $string) {
+        if ($string === null) {
             return false;
         }
 
@@ -199,7 +199,7 @@ class MessageLogController extends Controller
      */
     protected function parseMessage(?string $message): mixed
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 

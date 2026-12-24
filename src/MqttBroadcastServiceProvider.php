@@ -45,6 +45,13 @@ class MqttBroadcastServiceProvider extends ServiceProvider
 
     protected function registerEvents(): void
     {
+        // The published application provider extends this one, so both of them boot
+        if ($this->app->bound('mqtt-broadcast.events-registered')) {
+            return;
+        }
+
+        $this->app->instance('mqtt-broadcast.events-registered', true);
+
         $events = $this->app->make(Dispatcher::class);
 
         foreach ($this->events as $event => $listeners) {

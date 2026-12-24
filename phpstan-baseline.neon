@@ -235,12 +235,6 @@ parameters:
 			path: src/Http/Controllers/BrokerController.php
 
 		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$message\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/BrokerController.php
-
-		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$topic\.$#'
 			identifier: property.notFound
 			count: 1
@@ -388,13 +382,13 @@ parameters:
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
-			message: '#^Parameter \#1 \$string of function strlen expects string, string\|false given\.$#'
+			message: '#^Parameter \#1 \$string of function mb_strcut expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Http/Controllers/FailedJobController.php
 
 		-
-			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			message: '#^Parameter \#1 \$string of function mb_strlen expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Http/Controllers/FailedJobController.php
@@ -438,7 +432,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$message\.$#'
 			identifier: property.notFound
-			count: 5
+			count: 1
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
@@ -475,13 +469,13 @@ parameters:
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
-			message: '#^Parameter \#1 \$string of function strlen expects string, string\|false given\.$#'
+			message: '#^Parameter \#1 \$string of function mb_strcut expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
-			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			message: '#^Parameter \#1 \$string of function mb_strlen expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Http/Controllers/MessageLogController.php
@@ -544,6 +538,12 @@ parameters:
 			path: src/Http/Controllers/MetricsController.php
 
 		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/Jobs/MqttMessageJob.php
+
+		-
 			message: '#^Class enzolarosa\\MqttBroadcast\\Models\\BrokerProcess uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
 			identifier: missingType.generics
 			count: 1
@@ -554,6 +554,12 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: src/Models/FailedMqttJob.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/MqttLogger.php
 
 		-
 			message: '#^Class enzolarosa\\MqttBroadcast\\Models\\MqttLogger uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
@@ -584,6 +590,12 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Repositories/BrokerRepository.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
 
 		-
 			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
@@ -698,6 +710,12 @@ parameters:
 			identifier: throws.notThrowable
 			count: 1
 			path: src/Support/BrokerValidator.php
+
+		-
+			message: '#^Comparison operation "\<" between int\<1, max\> and int\<2, max\> is always true\.$#'
+			identifier: smaller.alwaysTrue
+			count: 1
+			path: src/Support/MemoryManager.php
 
 		-
 			message: '#^Method enzolarosa\\MqttBroadcast\\Support\\MqttConnectionConfig\:\:__construct\(\) has enzolarosa\\MqttBroadcast\\Exceptions\\MqttBroadcastException in PHPDoc @throws tag but it''s not thrown\.$#'

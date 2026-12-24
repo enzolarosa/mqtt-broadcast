@@ -12,10 +12,10 @@ class MqttMessageReceived
     use Dispatchable, SerializesModels;
 
     public function __construct(
-        protected readonly string $topic,
-        protected readonly string $message,
-        protected readonly string $broker = 'local',
-        protected readonly ?int $pid = null) {}
+        public readonly string $topic,
+        public readonly string $message,
+        public readonly string $broker = 'local',
+        public readonly ?int $pid = null) {}
 
     public function getTopic(): string
     {

@@ -52,6 +52,8 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
      */
     protected ?Closure $output = null;
 
+    protected int $startedAt;
+
     /**
      * Memory manager for GC and threshold monitoring.
      */
@@ -67,6 +69,7 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
         protected string $name,
         protected MasterSupervisorRepository $repository
     ) {
+        $this->startedAt = now()->getTimestamp();
         $this->supervisors = collect();
         $this->memoryManager = new MemoryManager(
             output: fn (string $type, string $message) => $this->output($type, $message),
@@ -166,6 +169,8 @@ class MasterSupervisor implements Pausable, Restartable, Terminable
 
         $this->repository->update($this->name, [
             'pid' => getmypid(),
+            'started_at' => $this->startedAt,
+            'updated_at' => now()->getTimestamp(),
             'status' => $this->working ? 'running' : 'paused',
             'supervisors' => $this->supervisors->count(),
             'memory_mb' => $memoryStats['current_mb'],

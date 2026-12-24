@@ -52,11 +52,10 @@ class MqttBroadcastCommand extends Command
         BrokerRepository $brokerRepository,
         MqttClientFactory $clientFactory
     ): int {
-        // Generate unique name for this master supervisor
-        $masterName = ProcessIdentifier::generateName('master');
+        $masterName = ProcessIdentifier::masterName();
 
         // Check if a master supervisor is already running on this machine
-        if ($masterRepository->find($masterName)) {
+        if ($masterRepository->isRunningLocally($masterName)) {
             $this->components->warn('A master supervisor is already running on this machine.');
 
             return Command::FAILURE;

@@ -110,24 +110,24 @@ class BrokerSupervisor implements Pausable, Terminable
         protected ?Closure $output = null,
         ?array $options = null
     ) {
-        // Load reconnection settings from config or options
-        $this->maxRetries = $options['max_retries'] ??
+        // Load reconnection settings from config or options (env values arrive as strings)
+        $this->maxRetries = (int) ($options['max_retries'] ??
             config("mqtt-broadcast.connections.{$connection}.max_retries") ??
-            config('mqtt-broadcast.defaults.connection.max_retries', 20);
+            config('mqtt-broadcast.defaults.connection.max_retries', 20));
 
-        $this->terminateOnMaxRetries = $options['terminate_on_max_retries'] ??
+        $this->terminateOnMaxRetries = (bool) ($options['terminate_on_max_retries'] ??
             config("mqtt-broadcast.connections.{$connection}.terminate_on_max_retries") ??
-            config('mqtt-broadcast.defaults.connection.terminate_on_max_retries', false);
+            config('mqtt-broadcast.defaults.connection.terminate_on_max_retries', false));
 
-        $this->maxRetryDelay = $options['max_retry_delay'] ??
+        $this->maxRetryDelay = (int) ($options['max_retry_delay'] ??
             config("mqtt-broadcast.connections.{$connection}.max_retry_delay") ??
-            config('mqtt-broadcast.defaults.connection.max_retry_delay', 60);
+            config('mqtt-broadcast.defaults.connection.max_retry_delay', 60));
 
         // Load maximum failure duration (circuit breaker timeout)
         // Check per-connection override first, then global default
-        $this->maxFailureDuration = $options['max_failure_duration'] ??
+        $this->maxFailureDuration = (int) ($options['max_failure_duration'] ??
             config("mqtt-broadcast.connections.{$connection}.max_failure_duration") ??
-            config('mqtt-broadcast.defaults.connection.max_failure_duration', 3600);
+            config('mqtt-broadcast.defaults.connection.max_failure_duration', 3600));
 
         // Validate configuration values
         $this->validateReconnectionConfig();
@@ -401,18 +401,12 @@ class BrokerSupervisor implements Pausable, Terminable
 
         $this->client = $this->clientFactory->create($this->connection);
 
-        // Get connection settings for authentication
         $connectionInfo = $this->clientFactory->getConnectionSettings($this->connection);
 
-        // Connect with or without authentication
-        if ($connectionInfo['settings']) {
-            $this->client->connect(
-                $connectionInfo['settings'],
-                $connectionInfo['cleanSession']
-            );
-        } else {
-            $this->client->connect();
-        }
+        $this->client->connect(
+            $connectionInfo['settings'],
+            $connectionInfo['cleanSession']
+        );
 
         $this->output('info', '✓ Connected successfully');
 
@@ -452,7 +446,7 @@ class BrokerSupervisor implements Pausable, Terminable
         $this->output('info', sprintf('📨 Message received on topic [%s]: %s', $topic, $displayMessage));
 
         try {
-            MqttBroadcast::received($topic, $message, $this->brokerName);
+            MqttBroadcast::received($topic, $message, $this->connection);
         } catch (Throwable $e) {
             $this->output('error', $e->getMessage());
         }

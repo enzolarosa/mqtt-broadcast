@@ -92,7 +92,7 @@ class BrokerController extends Controller
                     return [
                         'id' => $log->id,
                         'topic' => $log->topic,
-                        'message' => $this->formatMessage($log->message),
+                        'message' => $this->formatMessage($log->payload()),
                         'created_at' => $log->created_at->toIso8601String(),
                     ];
                 });
@@ -139,12 +139,12 @@ class BrokerController extends Controller
      */
     protected function formatMessage(?string $message): ?string
     {
-        if (! $message) {
+        if ($message === null) {
             return null;
         }
 
         if (mb_strlen($message) > 100) {
-            return mb_substr($message, 0, 100).'...';
+            return mb_strcut($message, 0, 100).'...';
         }
 
         return $message;

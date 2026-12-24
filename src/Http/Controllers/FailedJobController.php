@@ -149,7 +149,7 @@ class FailedJobController extends Controller
             : (string) $message;
 
         if (mb_strlen($preview) > 100) {
-            $preview = mb_substr($preview, 0, 100).'...';
+            $preview = mb_strcut($preview, 0, 100).'...';
         }
 
         $exceptionLines = explode("\n", $job->exception);
