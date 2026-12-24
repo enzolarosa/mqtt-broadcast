@@ -6,6 +6,7 @@ on:
       - '**.php'
       - 'phpstan*.neon'
       - 'composer.json'
+      - '.github/workflows/phpstan.yml'
 
 permissions:
   contents: read
