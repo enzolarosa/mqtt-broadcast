@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Tests\Support;
+namespace enzolarosa\MqttBroadcast\Tests\Support;
 
-use PhpMqtt\Client\MqttClient;
 use PhpMqtt\Client\ConnectionSettings;
+use PhpMqtt\Client\MqttClient;
+use Throwable;
 
 /**
  * Helper class to check if a real MQTT broker is available for integration tests.
@@ -17,10 +18,7 @@ class BrokerAvailability
     /**
      * Check if a real MQTT broker is available.
      *
-     * @param string $host
-     * @param int $port
-     * @param int $timeout Connection timeout in seconds
-     * @return bool
+     * @param  int  $timeout  Connection timeout in seconds
      */
     public static function isAvailable(
         string $host = '127.0.0.1',
@@ -35,12 +33,13 @@ class BrokerAvailability
         // Check via environment variable (CI can set this)
         if (getenv('MQTT_BROKER_AVAILABLE') !== false) {
             self::$cached = (bool) getenv('MQTT_BROKER_AVAILABLE');
+
             return self::$cached;
         }
 
         // Try to connect to broker
         try {
-            $clientId = 'test-availability-' . uniqid();
+            $clientId = 'test-availability-'.uniqid();
             $client = new MqttClient($host, $port, $clientId);
 
             $settings = (new ConnectionSettings())
@@ -52,9 +51,11 @@ class BrokerAvailability
             $client->disconnect();
 
             self::$cached = true;
+
             return true;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             self::$cached = false;
+
             return false;
         }
     }
@@ -71,8 +72,6 @@ class BrokerAvailability
     /**
      * Get the reason why broker is not available.
      *
-     * @param string $host
-     * @param int $port
      * @return string|null Error message or null if available
      */
     public static function getUnavailableReason(
@@ -97,6 +96,7 @@ class BrokerAvailability
         }
 
         fclose($socket);
+
         return 'Port is open but MQTT handshake failed';
     }
 }

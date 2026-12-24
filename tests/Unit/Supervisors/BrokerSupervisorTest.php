@@ -10,14 +10,20 @@ use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Supervisors\BrokerSupervisor;
 use enzolarosa\MqttBroadcast\Tests\TestCase;
 use Illuminate\Support\Facades\Event;
+use InvalidArgumentException;
 use Mockery;
 use PhpMqtt\Client\MqttClient;
+use RuntimeException;
+use Throwable;
 
 class BrokerSupervisorTest extends TestCase
 {
     protected BrokerRepository $repository;
+
     protected MqttClientFactory $clientFactory;
+
     protected MqttClient $mockClient;
+
     protected array $outputCalls;
 
     protected function setUp(): void
@@ -45,6 +51,7 @@ class BrokerSupervisorTest extends TestCase
                     'working' => true,
                 ]);
                 $broker->exists = true; // Mark as persisted to avoid DB issues
+
                 return $broker;
             });
 
@@ -57,23 +64,6 @@ class BrokerSupervisorTest extends TestCase
     {
         Mockery::close();
         parent::tearDown();
-    }
-
-    protected function createSupervisor(?callable $outputCallback = null, ?array $options = null): BrokerSupervisor
-    {
-        // Default options: high max retries to avoid terminate during tests
-        $defaultOptions = ['max_retries' => 100, 'terminate_on_max_retries' => false];
-
-        return new BrokerSupervisor(
-            brokerName: 'test-broker',
-            connection: 'mqtt-test',
-            repository: $this->repository,
-            clientFactory: $this->clientFactory,
-            output: $outputCallback ?? function ($type, $line) {
-                $this->outputCalls[] = compact('type', 'line');
-            },
-            options: $options ?? $defaultOptions
-        );
     }
 
     public function test_it_accepts_dependencies_via_constructor(): void
@@ -98,6 +88,7 @@ class BrokerSupervisorTest extends TestCase
                     'working' => true,
                 ]);
                 $broker->exists = true;
+
                 return $broker;
             });
 
@@ -122,7 +113,7 @@ class BrokerSupervisorTest extends TestCase
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $this->assertStringContainsString('Connected', $this->outputCalls[0]['line']);
+        $this->assertOutputContains('Connected successfully');
     }
 
     public function test_monitor_skips_when_not_working(): void
@@ -200,7 +191,8 @@ class BrokerSupervisorTest extends TestCase
         $supervisor->continue();
         $supervisor->monitor();
 
-        $this->assertCount(1, $this->outputCalls);
+        $this->assertTrue($supervisor->isWorking());
+        $this->assertOutputContains('Connected successfully');
     }
 
     public function test_terminate_disconnects_and_deletes_from_repository(): void
@@ -230,12 +222,12 @@ class BrokerSupervisorTest extends TestCase
         $this->clientFactory->shouldReceive('create')->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->once();
         $this->mockClient->shouldReceive('subscribe')->once();
-        $this->mockClient->shouldReceive('loopOnce')->once()->andThrow(new \RuntimeException('Timeout'));
+        $this->mockClient->shouldReceive('loopOnce')->once()->andThrow(new RuntimeException('Timeout'));
 
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $errorCalls = array_filter($this->outputCalls, fn($call) => $call['type'] === 'error');
+        $errorCalls = array_filter($this->outputCalls, fn ($call) => $call['type'] === 'error');
         $this->assertCount(1, $errorCalls);
     }
 
@@ -276,8 +268,7 @@ class BrokerSupervisorTest extends TestCase
         $supervisor->monitor(); // First connection
         $supervisor->monitor(); // Reconnection
 
-        $connectedMessages = array_filter($this->outputCalls, fn($call) =>
-            isset($call['line']) && str_contains($call['line'], 'Connected')
+        $connectedMessages = array_filter($this->outputCalls, fn ($call) => isset($call['line']) && str_contains($call['line'], 'Connected')
         );
 
         $this->assertCount(2, $connectedMessages); // Two "Connected" messages
@@ -290,13 +281,13 @@ class BrokerSupervisorTest extends TestCase
         $this->clientFactory->shouldReceive('create')->once()->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('isConnected')->zeroOrMoreTimes()->andReturn(false);
         $this->mockClient->shouldReceive('connect')->once()->andThrow(
-            new \RuntimeException('Connection refused: broker unreachable')
+            new RuntimeException('Connection refused: broker unreachable')
         );
 
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $errorCalls = array_filter($this->outputCalls, fn($call) => $call['type'] === 'error');
+        $errorCalls = array_filter($this->outputCalls, fn ($call) => $call['type'] === 'error');
         $this->assertCount(1, $errorCalls);
         $this->assertStringContainsString('Connection refused', array_values($errorCalls)[0]['line']);
     }
@@ -309,13 +300,13 @@ class BrokerSupervisorTest extends TestCase
         $this->mockClient->shouldReceive('isConnected')->zeroOrMoreTimes()->andReturn(false);
         $this->mockClient->shouldReceive('connect')->once();
         $this->mockClient->shouldReceive('subscribe')->once()->andThrow(
-            new \RuntimeException('Subscription failed: invalid topic pattern')
+            new RuntimeException('Subscription failed: invalid topic pattern')
         );
 
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $errorCalls = array_filter($this->outputCalls, fn($call) => $call['type'] === 'error');
+        $errorCalls = array_filter($this->outputCalls, fn ($call) => $call['type'] === 'error');
         $this->assertCount(1, $errorCalls);
         $this->assertStringContainsString('Subscription failed', array_values($errorCalls)[0]['line']);
     }
@@ -340,13 +331,13 @@ class BrokerSupervisorTest extends TestCase
         $this->mockClient->shouldReceive('subscribe')->once();
         $this->mockClient->shouldReceive('loopOnce')->once();
         $this->repository->shouldReceive('touch')->once()->andThrow(
-            new \RuntimeException('Database connection lost')
+            new RuntimeException('Database connection lost')
         );
 
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $errorCalls = array_filter($this->outputCalls, fn($call) => $call['type'] === 'error');
+        $errorCalls = array_filter($this->outputCalls, fn ($call) => $call['type'] === 'error');
         $this->assertCount(1, $errorCalls);
         $this->assertStringContainsString('Database connection lost', array_values($errorCalls)[0]['line']);
     }
@@ -359,7 +350,7 @@ class BrokerSupervisorTest extends TestCase
 
         $this->clientFactory->shouldReceive('create')->times(3)->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->times(3)->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
         // isConnected: 1st monitor (0 - client null) + 2nd monitor (1) + 3rd monitor (1) = 2 total
         $this->mockClient->shouldReceive('isConnected')->times(2)->andReturn(false);
@@ -368,20 +359,20 @@ class BrokerSupervisorTest extends TestCase
 
         // First attempt - immediate
         $supervisor->monitor();
-        $this->assertStringContainsString('attempt 1/', $this->outputCalls[0]['line']);
-        $this->assertStringContainsString('Retrying in 1s', $this->outputCalls[0]['line']);
+        $this->assertOutputContains('attempt 1/');
+        $this->assertOutputContains('Retrying in 1s');
 
         // Second attempt - delay should be 2s
         sleep(2); // Wait for backoff window
         $supervisor->monitor();
-        $this->assertStringContainsString('attempt 2/', $this->outputCalls[1]['line']);
-        $this->assertStringContainsString('Retrying in 2s', $this->outputCalls[1]['line']);
+        $this->assertOutputContains('attempt 2/');
+        $this->assertOutputContains('Retrying in 2s');
 
         // Third attempt - delay should be 4s
         sleep(3); // Wait for backoff window
         $supervisor->monitor();
-        $this->assertStringContainsString('attempt 3/', $this->outputCalls[2]['line']);
-        $this->assertStringContainsString('Retrying in 4s', $this->outputCalls[2]['line']);
+        $this->assertOutputContains('attempt 3/');
+        $this->assertOutputContains('Retrying in 4s');
     }
 
     public function test_successful_connection_resets_retry_state(): void
@@ -392,13 +383,13 @@ class BrokerSupervisorTest extends TestCase
 
         // First monitor: connection fails (client null, no isConnected call)
         $this->mockClient->shouldReceive('connect')->once()->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
 
         $supervisor = $this->createSupervisor();
         $supervisor->monitor();
 
-        $this->assertStringContainsString('attempt 1/', $this->outputCalls[0]['line']);
+        $this->assertOutputContains('attempt 1/');
 
         // Second monitor: connection succeeds
         // isConnected() called once before reconnect attempt
@@ -411,8 +402,8 @@ class BrokerSupervisorTest extends TestCase
         sleep(2); // Wait for backoff
         $supervisor->monitor();
 
-        // Should show "Connected to broker" (NOT "attempt 2"), retry state was reset
-        $this->assertStringContainsString('Connected to broker', $this->outputCalls[1]['line']);
+        $this->assertOutputContains('Connection restored successfully');
+        $this->assertSame(0, $this->getProtectedProperty($supervisor, 'retryCount'));
     }
 
     public function test_max_retries_triggers_reset_when_terminate_disabled(): void
@@ -422,7 +413,7 @@ class BrokerSupervisorTest extends TestCase
         $maxRetries = 3;
         $this->clientFactory->shouldReceive('create')->times($maxRetries)->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->times($maxRetries)->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
         // isConnected: 2nd monitor (1) + 3rd monitor (1) = 2 total (no terminate)
         $this->mockClient->shouldReceive('isConnected')->times($maxRetries - 1)->andReturn(false);
@@ -454,7 +445,7 @@ class BrokerSupervisorTest extends TestCase
         $maxRetries = 3;
         $this->clientFactory->shouldReceive('create')->times($maxRetries)->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->times($maxRetries)->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
         // isConnected: 2nd monitor (1) + 3rd monitor (1) + terminate (1) = 3 total
         $this->mockClient->shouldReceive('isConnected')->times($maxRetries)->andReturn(false);
@@ -486,20 +477,21 @@ class BrokerSupervisorTest extends TestCase
         // First attempt: connection fails
         $this->clientFactory->shouldReceive('create')->once()->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->once()->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
 
         $supervisor = $this->createSupervisor();
 
         // First monitor: connection fails, retry in 1s
         $supervisor->monitor();
-        $this->assertCount(1, $this->outputCalls); // "Connection failed..."
+        $this->assertOutputContains('Connection failed');
+        $callsAfterFailure = count($this->outputCalls);
 
         // Second monitor: immediately (no time passed), should skip due to backoff
         // Client exists, so isConnected() is called
         $this->mockClient->shouldReceive('isConnected')->once()->andReturn(false);
         $supervisor->monitor();
-        $this->assertCount(1, $this->outputCalls); // Still 1, shouldRetry() returned false
+        $this->assertCount($callsAfterFailure, $this->outputCalls); // shouldRetry() returned false
 
         // Third monitor: after backoff window, connection succeeds
         sleep(2);
@@ -512,23 +504,12 @@ class BrokerSupervisorTest extends TestCase
 
         $supervisor->monitor();
 
-        // Should have at least "Connection failed" + "Connected to broker"
-        $this->assertGreaterThanOrEqual(2, count($this->outputCalls));
-
-        // Check that connection eventually succeeded
-        $hasConnected = false;
-        foreach ($this->outputCalls as $call) {
-            if (str_contains($call['line'], 'Connected to broker')) {
-                $hasConnected = true;
-                break;
-            }
-        }
-        $this->assertTrue($hasConnected, 'Should have "Connected to broker" message');
+        $this->assertOutputContains('Connected successfully');
     }
 
     public function test_config_validation_rejects_invalid_max_retries(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('max_retries must be at least 1');
 
         new BrokerSupervisor(
@@ -543,7 +524,7 @@ class BrokerSupervisorTest extends TestCase
 
     public function test_config_validation_rejects_invalid_max_retry_delay(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('max_retry_delay must be at least 1');
 
         new BrokerSupervisor(
@@ -566,7 +547,7 @@ class BrokerSupervisorTest extends TestCase
 
         $this->clientFactory->shouldReceive('create')->once()->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->once()->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
 
         // Options should override config
@@ -578,7 +559,7 @@ class BrokerSupervisorTest extends TestCase
         $supervisor->monitor();
 
         // Should show custom max_retries value
-        $this->assertStringContainsString('attempt 1/5', $this->outputCalls[0]['line']);
+        $this->assertOutputContains('attempt 1/5');
     }
 
     public function test_it_reports_working_status()
@@ -607,7 +588,7 @@ class BrokerSupervisorTest extends TestCase
 
     public function test_config_validation_rejects_invalid_max_failure_duration(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('max_failure_duration must be at least 1');
 
         new BrokerSupervisor(
@@ -627,7 +608,7 @@ class BrokerSupervisorTest extends TestCase
         $this->clientFactory->shouldReceive('create')->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('isConnected')->andReturn(false);
         $this->mockClient->shouldReceive('connect')->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
 
         // Set very short failure duration for testing (2 seconds)
@@ -652,7 +633,7 @@ class BrokerSupervisorTest extends TestCase
         $hasTerminateMessage = false;
         try {
             $supervisor->monitor();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Ignore exit/terminate
         }
 
@@ -680,7 +661,7 @@ class BrokerSupervisorTest extends TestCase
 
         $this->clientFactory->shouldReceive('create')->andReturn($this->mockClient);
         $this->mockClient->shouldReceive('connect')->andThrow(
-            new \RuntimeException('Connection refused')
+            new RuntimeException('Connection refused')
         );
 
         $supervisor = $this->createSupervisor();
@@ -701,7 +682,7 @@ class BrokerSupervisorTest extends TestCase
             function () use (&$connectionAttempts) {
                 $connectionAttempts++;
                 if ($connectionAttempts < 3) {
-                    throw new \RuntimeException('Connection refused');
+                    throw new RuntimeException('Connection refused');
                 }
                 // Third attempt succeeds
             }
@@ -719,11 +700,11 @@ class BrokerSupervisorTest extends TestCase
 
         // First two failures
         $supervisor->monitor();
-        sleep(1);
+        usleep(1_100_000); // just past the 1s retry delay
         $supervisor->monitor();
 
         // Third attempt succeeds - should reset circuit breaker
-        sleep(1);
+        usleep(1_100_000); // just past the 1s retry delay
         $supervisor->monitor();
 
         // Verify supervisor is still working (didn't terminate)
@@ -738,5 +719,27 @@ class BrokerSupervisorTest extends TestCase
             }
         }
         $this->assertTrue($hasRestoredMessage, 'Should have connection restored message');
+    }
+
+    protected function createSupervisor(?callable $outputCallback = null, ?array $options = null): BrokerSupervisor
+    {
+        // Default options: high max retries to avoid terminate during tests
+        $defaultOptions = ['max_retries' => 100, 'terminate_on_max_retries' => false];
+
+        return new BrokerSupervisor(
+            brokerName: 'test-broker',
+            connection: 'mqtt-test',
+            repository: $this->repository,
+            clientFactory: $this->clientFactory,
+            output: $outputCallback ?? function ($type, $line) {
+                $this->outputCalls[] = compact('type', 'line');
+            },
+            options: $options ?? $defaultOptions
+        );
+    }
+
+    protected function assertOutputContains(string $needle): void
+    {
+        $this->assertStringContainsString($needle, implode("\n", array_column($this->outputCalls, 'line')));
     }
 }

@@ -1,0 +1,751 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Brokers.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$working\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Access to protected property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$connection\.$#'
+			identifier: property.protected
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:all\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:basename\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:client\(\) has parameter \$name with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:client\(\) has parameter \$randomId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:exit\(\) has parameter \$status with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:exitProcess\(\) has parameter \$status with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:find\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:find\(\) has parameter \$name with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:make\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:make\(\) has parameter \$connection with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:name\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:output\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:output\(\) has parameter \$line with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:output\(\) has parameter \$type with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:persist\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:pid\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:terminateByPid\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Brokers\:\:terminateByPid\(\) has parameter \$pid with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Parameter \#1 \$title of static method Illuminate\\Support\\Str\:\:slug\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Part \$connection \(string\|UnitEnum\|null\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 2
+			path: src/Brokers.php
+
+		-
+			message: '#^While loop condition is always true\.$#'
+			identifier: while.alwaysTrue
+			count: 1
+			path: src/Brokers.php
+
+		-
+			message: '#^Parameter \#1 \$appConfig of method enzolarosa\\MqttBroadcast\\Commands\\InstallCommand\:\:registerInConfigApp\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Commands/InstallCommand.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of static method Illuminate\\Support\\Str\:\:contains\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Commands/InstallCommand.php
+
+		-
+			message: '#^Anonymous function should never return but return statement found\.$#'
+			identifier: return.never
+			count: 1
+			path: src/Commands/MqttBroadcastCommand.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Commands/MqttBroadcastTerminateCommand.php
+
+		-
+			message: '#^Access to protected property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$connection\.$#'
+			identifier: property.protected
+			count: 1
+			path: src/Commands/MqttBroadcastTerminateCommand.php
+
+		-
+			message: '#^Part \$targetBroker \(non\-empty\-array\|float\|int\<min, \-1\>\|int\<1, max\>\|non\-falsy\-string\|true\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 2
+			path: src/Commands/MqttBroadcastTerminateCommand.php
+
+		-
+			message: '#^Parameter \#1 \$topic of static method enzolarosa\\MqttBroadcast\\MqttBroadcast\:\:publishSync\(\) expects string, array\|bool\|float\|int\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Commands/MqttBroadcastTestCommand.php
+
+		-
+			message: '#^Parameter \#3 \$broker of static method enzolarosa\\MqttBroadcast\\MqttBroadcast\:\:publishSync\(\) expects string, array\|bool\|float\|int\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Commands/MqttBroadcastTestCommand.php
+
+		-
+			message: '#^Part \$broker \(array\|bool\|float\|int\|string\|null\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: src/Commands/MqttBroadcastTestCommand.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$pid\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$started_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$working\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$topic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to protected property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$connection\.$#'
+			identifier: property.protected
+			count: 5
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\BrokerController\:\:determineConnectionStatus\(\) has parameter \$broker with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Http/Controllers/BrokerController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/DashboardStatsController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\DashboardStatsController\:\:calculateMemoryUsagePercent\(\) has parameter \$masterData with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/DashboardStatsController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\DashboardStatsController\:\:calculateUptime\(\) has parameter \$masterData with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/DashboardStatsController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$broker\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$exception\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$external_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$failed_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$qos\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$retain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$retried_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$retry_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob\:\:\$topic\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '''
+				#^Call to deprecated method get\(\) of class Illuminate\\Http\\Request\:
+				use \-\>input\(\) instead$#
+			'''
+			identifier: method.deprecated
+			count: 5
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\FailedJobController\:\:formatJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strlen expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Http/Controllers/FailedJobController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\BrokerProcess\:\:\$last_heartbeat_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/HealthController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\HealthController\:\:checkMemoryStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/HealthController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\HealthController\:\:getMasterSupervisorData\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/HealthController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$broker\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$topic\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '''
+				#^Call to deprecated method get\(\) of class Illuminate\\Http\\Request\:
+				use \-\>input\(\) instead$#
+			'''
+			identifier: method.deprecated
+			count: 5
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MessageLogController\:\:formatMessage\(\) should return string\|null but returns string\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MessageLogController\:\:getMessagePreview\(\) should return string\|null but returns string\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strlen expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 2
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 2
+			path: src/Http/Controllers/MessageLogController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$time_bucket\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '''
+				#^Call to deprecated method get\(\) of class Illuminate\\Http\\Request\:
+				use \-\>input\(\) instead$#
+			'''
+			identifier: method.deprecated
+			count: 1
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MetricsController\:\:getThroughputByDay\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MetricsController\:\:getThroughputByHour\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MetricsController\:\:getThroughputByMinute\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Class enzolarosa\\MqttBroadcast\\Models\\BrokerProcess uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Models/BrokerProcess.php
+
+		-
+			message: '#^Class enzolarosa\\MqttBroadcast\\Models\\FailedMqttJob uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Models/FailedMqttJob.php
+
+		-
+			message: '#^Class enzolarosa\\MqttBroadcast\\Models\\MqttLogger uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Models/MqttLogger.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\MqttBroadcast\:\:manifest\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/MqttBroadcast.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/MqttBroadcast.php
+
+		-
+			message: '#^Property enzolarosa\\MqttBroadcast\\MqttBroadcastServiceProvider\:\:\$serviceBindings type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/MqttBroadcastServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$title of static method Illuminate\\Support\\Str\:\:slug\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repositories/BrokerRepository.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:all\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:find\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:getArrayKeys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:getCacheKeys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:getFileKeys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:getMemcachedKeys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:getRedisKeys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:names\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Repositories\\MasterSupervisorRepository\:\:update\(\) has parameter \$attributes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function str_starts_with expects string, int\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repositories/MasterSupervisorRepository.php
+
+		-
+			message: '#^Call to function is_bool\(\) with bool will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Supervisors/BrokerSupervisor.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Supervisors\\BrokerSupervisor\:\:__construct\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Supervisors/BrokerSupervisor.php
+
+		-
+			message: '#^Property enzolarosa\\MqttBroadcast\\Supervisors\\MasterSupervisor\:\:\$supervisors with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Supervisors/MasterSupervisor.php
+
+		-
+			message: '#^Call to static method missingCredentials\(\) on an unknown class enzolarosa\\MqttBroadcast\\Exceptions\\InvalidBrokerException\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Support/BrokerValidator.php
+
+		-
+			message: '#^Call to static method missingHost\(\) on an unknown class enzolarosa\\MqttBroadcast\\Exceptions\\InvalidBrokerException\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Support/BrokerValidator.php
+
+		-
+			message: '#^Call to static method missingPort\(\) on an unknown class enzolarosa\\MqttBroadcast\\Exceptions\\InvalidBrokerException\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Support/BrokerValidator.php
+
+		-
+			message: '#^Call to static method notConfigured\(\) on an unknown class enzolarosa\\MqttBroadcast\\Exceptions\\InvalidBrokerException\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Support/BrokerValidator.php
+
+		-
+			message: '#^PHPDoc tag @throws with type enzolarosa\\MqttBroadcast\\Exceptions\\InvalidBrokerException is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/Support/BrokerValidator.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Support\\MqttConnectionConfig\:\:__construct\(\) has enzolarosa\\MqttBroadcast\\Exceptions\\MqttBroadcastException in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/Support/MqttConnectionConfig.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Support\\MqttConnectionConfig\:\:validateAuthCredentials\(\) has parameter \$config with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Support/MqttConnectionConfig.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Support\\MqttConnectionConfig\:\:validateRequired\(\) has parameter \$config with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Support/MqttConnectionConfig.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$config$#'
+			identifier: parameter.notFound
+			count: 1
+			path: src/Support/MqttConnectionConfig.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Support/MqttConnectionConfig.php
+
+		-
+			message: '#^Method enzolarosa\\MqttBroadcast\\Support\\ProcessIdentifier\:\:pid\(\) should return int but returns int\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Support/ProcessIdentifier.php
+
+		-
+			message: '#^Parameter \#1 \$title of static method Illuminate\\Support\\Str\:\:slug\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Support/ProcessIdentifier.php
+
+		-
+			message: '''
+				#^Call to deprecated method hit\(\) of class Illuminate\\Cache\\RateLimiter\:
+				Use the `increment\(\)` method instead\.$#
+			'''
+			identifier: method.deprecated
+			count: 2
+			path: src/Support/RateLimitService.php

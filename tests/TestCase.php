@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace enzolarosa\MqttBroadcast\Tests;
 
 use enzolarosa\MqttBroadcast\MqttBroadcastServiceProvider;
+use enzolarosa\MqttBroadcast\Tests\Support\BrokerAvailability;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Orchestra\Testbench\TestCase as Orchestra;
+use ReflectionClass;
 
 class TestCase extends Orchestra
 {
@@ -111,7 +115,7 @@ class TestCase extends Orchestra
 
     protected function getProtectedProperty(object $object, string $property): mixed
     {
-        $reflection = new \ReflectionClass($object);
+        $reflection = new ReflectionClass($object);
         $property = $reflection->getProperty($property);
         $property->setAccessible(true);
 
@@ -123,7 +127,7 @@ class TestCase extends Orchestra
      */
     protected function brokerAvailable(): bool
     {
-        return \Tests\Support\BrokerAvailability::isAvailable();
+        return BrokerAvailability::isAvailable();
     }
 
     /**
@@ -132,7 +136,7 @@ class TestCase extends Orchestra
     protected function requiresBroker(): void
     {
         if (! $this->brokerAvailable()) {
-            $reason = \Tests\Support\BrokerAvailability::getUnavailableReason();
+            $reason = BrokerAvailability::getUnavailableReason();
             $this->markTestSkipped($reason ?? 'MQTT broker not available');
         }
     }
