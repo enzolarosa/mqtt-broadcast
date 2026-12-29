@@ -189,29 +189,11 @@ test('message show returns individual message details', function () {
 });
 
 test('topics endpoint returns active topics with counts', function () {
-    config(['mqtt-broadcast.logs.enable' => true]);
-
-    // Create messages with different topics
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'sensors/temperature',
-        'message' => 'data',
-        'created_at' => now(),
-    ]);
-
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'sensors/temperature',
-        'message' => 'data',
-        'created_at' => now(),
-    ]);
-
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'sensors/humidity',
-        'message' => 'data',
-        'created_at' => now(),
-    ]);
+    receivedMessages(0, 1, topic: 'sensors/humidity');
+    receivedMessages(3600, 1, topic: 'sensors/temperature');
+    receivedMessages(0, 1, topic: 'sensors/temperature');
+    receivedMessages(0, 9);
+    receivedMessages(3600 * 30, 9, topic: 'yesterday');
 
     $response = $this->get('/mqtt-broadcast/api/topics');
 
@@ -232,6 +214,7 @@ test('topics endpoint returns active topics with counts', function () {
     expect($topics[0]['count'])->toBe(2);
     expect($topics[1]['topic'])->toBe('sensors/humidity');
     expect($topics[1]['count'])->toBe(1);
+    expect($topics)->toHaveCount(2);
 });
 
 test('received payloads of any type can be listed and shown', function (string $payload, string $message, bool $isJson) {

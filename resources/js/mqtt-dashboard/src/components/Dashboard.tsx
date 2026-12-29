@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ConnectionGraph } from './ConnectionGraph';
 import { FailedMessages } from './FailedMessages';
-import { LatestMessages, Messages } from './Messages';
+import { BusiestTopics, LatestMessages, Messages } from './Messages';
 import { Loading, LoadError } from './Notice';
 import { ThemeToggle } from './ThemeToggle';
 import { describeError } from '@/lib/api';
@@ -82,6 +82,7 @@ export function Dashboard() {
                 </div>
                 <ConnectionGraph connections={connections} start={data.meta.start} now={now} seenAt={outdated ? updatedAt : null} />
                 <LatestMessages />
+                <BusiestTopics />
                 <Process />
               </>
             )}

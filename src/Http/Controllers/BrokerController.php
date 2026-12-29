@@ -6,6 +6,7 @@ namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
+use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 
@@ -18,30 +19,19 @@ class BrokerController extends Controller
      * - Basic info (name, connection, pid)
      * - Status (active/stale based on heartbeat)
      * - Uptime calculation
-     * - Message count (if logging enabled)
+     * - Message count of its connection
      */
-    public function index(BrokerRepository $brokerRepository): JsonResponse
+    public function index(BrokerRepository $brokerRepository, MessageCountRepository $counts): JsonResponse
     {
-        $brokers = $brokerRepository->all()->map(function ($broker) {
+        $messages = $counts->perConnection(now()->subDay());
+        $lastMessages = $counts->lastMessages();
+
+        $brokers = $brokerRepository->all()->map(function ($broker) use ($messages, $lastMessages) {
             $isActive = $broker->last_heartbeat_at > now()->subMinutes(2);
             $uptime = $broker->started_at ? (int) $broker->started_at->diffInSeconds(now()) : 0;
 
             // Determine connection status
             $connectionStatus = $this->determineConnectionStatus($broker);
-
-            // Count messages for this broker (if logging enabled)
-            $messageCount = 0;
-            $lastMessageAt = null;
-            if (config('mqtt-broadcast.logs.enable', false)) {
-                $messageCount = MqttLogger::where('broker', $broker->connection)
-                    ->where('created_at', '>', now()->subDay())
-                    ->count();
-
-                $lastMessage = MqttLogger::where('broker', $broker->connection)
-                    ->orderBy('created_at', 'desc')
-                    ->first();
-                $lastMessageAt = $lastMessage?->created_at?->toIso8601String();
-            }
 
             return [
                 'id' => $broker->id,
@@ -53,10 +43,10 @@ class BrokerController extends Controller
                 'working' => $broker->working,
                 'started_at' => $broker->started_at?->toIso8601String(),
                 'last_heartbeat_at' => $broker->last_heartbeat_at?->toIso8601String(),
-                'last_message_at' => $lastMessageAt,
+                'last_message_at' => $lastMessages->get($broker->connection),
                 'uptime_seconds' => $uptime,
                 'uptime_human' => $this->formatUptime($uptime),
-                'messages_24h' => $messageCount,
+                'messages_24h' => $messages->get($broker->connection, 0),
             ];
         });
 

@@ -10,7 +10,7 @@ The page is taken from the URL hash, so a page and its filter can be linked and 
 
 | Hash | Page | Data |
 |---|---|---|
-| `#connections` (default) | One lane per connection on a shared time axis, the latest messages, memory and queue | `/connections`, `/messages`, `/stats` |
+| `#connections` (default) | One lane per connection on a shared time axis, the latest messages, the busiest topics, memory and queue | `/connections`, `/messages`, `/topics`, `/stats` |
 | `#messages?connection=name` | Stored messages, filtered by connection and topic | `/messages` |
 | `#failed?connection=name` | Messages that could not be published, with retry and delete | `/failed-jobs`, `/connections` |
 
@@ -20,7 +20,7 @@ The page is taken from the URL hash, so a page and its filter can be linked and 
 - **Outdated data is never shown as current.** After three missed refreshes the headline says since when there is no update, and each lane shows its state with the time at which it was seen.
 - **Red means trouble**, or the last step of a deletion. A line keeps the colour of its connection name otherwise.
 - **Bulk retries and all deletions ask first**, with the count and the connection. A single retry does not.
-- **Without message logging** nothing is counted. The lanes then show the heartbeat only.
+- **Counts do not need message logging.** Without it only the contents of the messages are missing.
 
 ## Source Layout
 
@@ -30,7 +30,7 @@ All paths are relative to `resources/js/mqtt-dashboard/src`.
 |---|---|
 | `components/Dashboard.tsx` | Header, page selection, headline, recovery instruction |
 | `components/ConnectionGraph.tsx` | Lanes, time axis, readout of one minute |
-| `components/Messages.tsx` | Message list and filters. Updates wait while a message is open |
+| `components/Messages.tsx` | Message list and filters, busiest topics. Updates wait while a message is open |
 | `components/FailedMessages.tsx` | Failed messages, retry, delete |
 | `components/ConfirmDialog.tsx`, `Notice.tsx`, `StateLabel.tsx`, `ThemeToggle.tsx` | Shared parts |
 | `hooks/usePolling.ts` | Loads now and at every interval, pauses in a hidden tab, keeps the last data when a refresh fails |

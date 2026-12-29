@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
-use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
+use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Queue;
@@ -27,7 +27,8 @@ class DashboardStatsController extends Controller
      */
     public function index(
         BrokerRepository $brokerRepository,
-        MasterSupervisorRepository $masterRepository
+        MasterSupervisorRepository $masterRepository,
+        MessageCountRepository $counts
     ): JsonResponse {
         $brokers = $brokerRepository->all();
         $activeBrokers = $brokers->filter(function ($broker) {
@@ -41,16 +42,7 @@ class DashboardStatsController extends Controller
             $masterSupervisor['memory_mb'] = max($masterSupervisor['memory_mb'] ?? 0, $brokers->max('memory_mb') ?? 0);
         }
 
-        // Calculate messages per minute (if logging enabled)
-        $messagesPerMinute = 0;
-        $messagesLast24h = 0;
-        $messagesLastHour = 0;
-
-        if (config('mqtt-broadcast.logs.enable', false)) {
-            $messagesLastHour = MqttLogger::where('created_at', '>', now()->subHour())->count();
-            $messagesLast24h = MqttLogger::where('created_at', '>', now()->subDay())->count();
-            $messagesPerMinute = $messagesLastHour > 0 ? round($messagesLastHour / 60, 2) : 0;
-        }
+        $messagesLastHour = $counts->perConnection(now()->subHour())->sum();
 
         // Get queue size (some drivers like 'sync' do not support size())
         $queueName = config('mqtt-broadcast.queue.name', 'default');
@@ -77,9 +69,9 @@ class DashboardStatsController extends Controller
 
                 // Messages
                 'messages' => [
-                    'per_minute' => $messagesPerMinute,
+                    'per_minute' => round($messagesLastHour / 60, 2),
                     'last_hour' => $messagesLastHour,
-                    'last_24h' => $messagesLast24h,
+                    'last_24h' => $counts->perConnection(now()->subDay())->sum(),
                     'logging_enabled' => config('mqtt-broadcast.logs.enable', false),
                 ],
 

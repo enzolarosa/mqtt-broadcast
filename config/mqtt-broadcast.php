@@ -121,8 +121,9 @@ return [
     | Trimming
     |--------------------------------------------------------------------------
     |
-    | Hours to keep the logged messages and the failed messages. A failed
-    | message is the only copy, so it is kept longer. Use 0 to keep them forever.
+    | Hours to keep the logged messages, the failed messages and the message
+    | counts. A failed message is the only copy, so it is kept longer. Use 0 to
+    | keep them forever.
     | The supervisor queues the removal every five minutes.
     |
     */
@@ -130,6 +131,7 @@ return [
     'trim' => [
         'messages' => env('MQTT_TRIM_MESSAGES', 24),
         'failed' => env('MQTT_TRIM_FAILED', 168),
+        'counts' => env('MQTT_TRIM_COUNTS', 192),
     ],
 
     /*

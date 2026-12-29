@@ -8,6 +8,7 @@ use DateTimeInterface;
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
+use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,38 +37,47 @@ class TrimJob implements ShouldBeUnique, ShouldQueue
         $this->onQueue(config('mqtt-broadcast.logs.queue'));
     }
 
-    public function handle(): void
+    public function handle(MessageCountRepository $counts): void
     {
         $deadline = now()->addSeconds(self::TIME_LIMIT);
 
         BrokerProcess::query()->where('last_heartbeat_at', '<', now()->subDay())->delete();
 
+        // A config that was published by an older version does not have this key
+        if ($hours = (int) config('mqtt-broadcast.trim.counts', 192)) {
+            $before = now()->subHours($hours);
+
+            $this->trim(fn (int $limit) => $counts->deleteBefore($before, $limit), $deadline);
+        }
+
         if ($hours = (int) config('mqtt-broadcast.trim.failed')) {
             $before = now()->subHours($hours);
 
             // A message that was retried recently may still wait in the queue
-            $this->trim(fn () => FailedMqttJob::query()
+            $this->trim(fn (int $limit) => FailedMqttJob::query()
                 ->where('failed_at', '<', $before)
                 ->where(fn (Builder $query) => $query->whereNull('retried_at')->orWhere('retried_at', '<', $before))
-                ->orderBy('failed_at'), $deadline);
+                ->orderBy('failed_at')
+                ->limit($limit)
+                ->delete(), $deadline);
         }
 
         if ($hours = (int) config('mqtt-broadcast.trim.messages')) {
             $before = now()->subHours($hours);
 
-            $this->trim(fn () => MqttLogger::query()->where('created_at', '<', $before)->orderBy('created_at'), $deadline);
+            $this->trim(fn (int $limit) => MqttLogger::query()->where('created_at', '<', $before)->orderBy('created_at')->limit($limit)->delete(), $deadline);
         }
     }
 
     /**
      * Small deletes keep the locks short.
      *
-     * @param  callable(): Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
+     * @param  callable(int): int  $delete  Deletes up to a number of rows and returns how many
      */
-    protected function trim(callable $query, DateTimeInterface $deadline): void
+    protected function trim(callable $delete, DateTimeInterface $deadline): void
     {
         do {
-            $deleted = $query()->limit(self::CHUNK)->delete();
+            $deleted = $delete(self::CHUNK);
         } while ($deleted === self::CHUNK && now() < $deadline);
     }
 }

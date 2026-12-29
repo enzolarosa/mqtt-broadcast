@@ -2,8 +2,9 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { ChevronRight, Pause, Play } from 'lucide-react';
 import { Loading, LoadError } from './Notice';
 import { describeError, type Filters } from '@/lib/api';
+import { plural } from '@/lib/health';
 import { atSecond } from '@/lib/time';
-import { useMessages } from '@/hooks/useDashboard';
+import { useMessages, useTopics } from '@/hooks/useDashboard';
 import { link } from '@/hooks/useRoute';
 
 function LoggingOff() {
@@ -11,7 +12,7 @@ function LoggingOff() {
     <div className="max-w-[65ch] border-t py-6">
       <p className="font-semibold">Message logging is off</p>
       <p className="mt-1">
-        Messages are still received and dispatched to your application, but not stored, so they cannot be shown or counted here.
+        Messages are received, counted and dispatched to your application, but their contents are not stored, so they cannot be shown here.
         To store them, set <code className="font-mono text-sm">MQTT_LOG_ENABLE=true</code> and restart <code className="font-mono text-sm">php artisan mqtt-broadcast</code>.
       </p>
     </div>
@@ -76,6 +77,26 @@ export function LatestMessages() {
         {window.mqttBroadcast.loggingEnabled && <a className="text-link tap" href={link('messages')}>All messages</a>}
       </div>
       {window.mqttBroadcast.loggingEnabled ? <MessageList filters={{ limit: 8 }} /> : <LoggingOff />}
+    </section>
+  );
+}
+
+export function BusiestTopics() {
+  const { data: topics } = useTopics();
+  if (!topics || topics.length === 0) return null;
+
+  return (
+    <section className="mt-12">
+      <h2 className="mb-3 text-xl font-bold">Busiest topics in the last 24 hours</h2>
+      <ol>
+        {topics.slice(0, 10).map(({ connection, topic, count }) => (
+          <li key={`${connection} ${topic}`} className="grid grid-cols-[1fr_auto] gap-x-4 border-t py-2.5 md:grid-cols-[9rem_minmax(0,1fr)_auto]">
+            <span className="order-last col-span-2 truncate text-muted md:order-none md:col-span-1">{connection}</span>
+            <span className="font-semibold" style={{ overflowWrap: 'anywhere' }}>{topic}</span>
+            <span>{plural(count, 'message')}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
