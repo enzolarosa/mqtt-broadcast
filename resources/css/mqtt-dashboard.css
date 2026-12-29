@@ -11,13 +11,14 @@
     color-scheme: light;
     --ground: #f4f7f5;
     --raised: #e6ede9;
-    --ink: #12372a;
+    --ink: #1b4332;
     --muted: #47604f;
     --rule: #c9d6cf;
     --control: #6f8a7c;
-    --bar: #12372a;
+    --bar: #1b4332;
+    --accent: #d4a373;
     --trouble: #b80d25;
-    --line-0: #12372a;
+    --line-0: #1b4332;
     --line-1: #2464a8;
     --line-2: #6a4a9e;
     --line-3: #85560a;
@@ -31,7 +32,8 @@
     --muted: #9db3a8;
     --rule: #25382f;
     --control: #6c8579;
-    --bar: #12372a;
+    --bar: #1b4332;
+    --accent: #d4a373;
     --trouble: #ff8f8c;
     --line-0: #7fcba6;
     --line-1: #86b6ea;
@@ -75,6 +77,11 @@
   .button-primary {
     @apply border-ink bg-ink text-ground hover:bg-ink hover:opacity-90;
     outline-color: var(--ink);
+  }
+
+  .dark .button-primary {
+    @apply border-accent bg-accent;
+    outline-color: var(--accent);
   }
 
   .button-danger {

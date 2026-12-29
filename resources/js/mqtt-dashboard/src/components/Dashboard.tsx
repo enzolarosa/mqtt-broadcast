@@ -48,7 +48,7 @@ export function Dashboard() {
                 key={tab.view}
                 href={link(tab.view)}
                 aria-current={view === tab.view ? 'page' : undefined}
-                className="flex min-h-11 items-center px-3 font-semibold underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-2 sm:min-h-14"
+                className="flex min-h-11 items-center px-3 font-semibold underline-offset-8 hover:underline aria-[current=page]:text-accent aria-[current=page]:underline aria-[current=page]:decoration-2 sm:min-h-14"
               >
                 {tab.label}{tab.view === 'failed' && failed > 0 && ` ${failed.toLocaleString()}`}
               </a>

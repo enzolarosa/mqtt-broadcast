@@ -37,16 +37,16 @@
       "ink": {
         "role": "primary",
         "displayName": "Railway Green",
-        "canonical": "#12372a",
+        "canonical": "#1b4332",
         "tonalRamp": [
-          "oklch(15% 0.029 167)",
-          "oklch(27% 0.041 167)",
-          "oklch(38% 0.049 167)",
-          "oklch(50% 0.049 167)",
-          "oklch(61% 0.049 167)",
-          "oklch(73% 0.039 167)",
-          "oklch(84% 0.024 167)",
-          "oklch(95% 0.012 167)"
+          "oklch(15% 0.033 163)",
+          "oklch(27% 0.046 163)",
+          "oklch(38% 0.055 163)",
+          "oklch(50% 0.055 163)",
+          "oklch(61% 0.055 163)",
+          "oklch(73% 0.044 163)",
+          "oklch(84% 0.027 163)",
+          "oklch(95% 0.013 163)"
         ]
       },
       "muted": {
@@ -97,16 +97,16 @@
       "bar": {
         "role": "primary",
         "displayName": "Railway Green Header",
-        "canonical": "#12372a",
+        "canonical": "#1b4332",
         "tonalRamp": [
-          "oklch(15% 0.029 167)",
-          "oklch(27% 0.041 167)",
-          "oklch(38% 0.049 167)",
-          "oklch(50% 0.049 167)",
-          "oklch(61% 0.049 167)",
-          "oklch(73% 0.039 167)",
-          "oklch(84% 0.024 167)",
-          "oklch(95% 0.012 167)"
+          "oklch(15% 0.033 163)",
+          "oklch(27% 0.046 163)",
+          "oklch(38% 0.055 163)",
+          "oklch(50% 0.055 163)",
+          "oklch(61% 0.055 163)",
+          "oklch(73% 0.044 163)",
+          "oklch(84% 0.027 163)",
+          "oklch(95% 0.013 163)"
         ]
       },
       "on-bar": {
@@ -122,6 +122,21 @@
           "oklch(73% 0.000 90)",
           "oklch(84% 0.000 90)",
           "oklch(95% 0.000 90)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Sand",
+        "canonical": "#d4a373",
+        "tonalRamp": [
+          "oklch(15% 0.052 65)",
+          "oklch(27% 0.074 65)",
+          "oklch(38% 0.086 65)",
+          "oklch(50% 0.086 65)",
+          "oklch(61% 0.086 65)",
+          "oklch(73% 0.069 65)",
+          "oklch(84% 0.043 65)",
+          "oklch(95% 0.021 65)"
         ]
       },
       "trouble": {
@@ -142,16 +157,16 @@
       "line-0": {
         "role": "secondary",
         "displayName": "Green Line",
-        "canonical": "#12372a",
+        "canonical": "#1b4332",
         "tonalRamp": [
-          "oklch(15% 0.029 167)",
-          "oklch(27% 0.041 167)",
-          "oklch(38% 0.049 167)",
-          "oklch(50% 0.049 167)",
-          "oklch(61% 0.049 167)",
-          "oklch(73% 0.039 167)",
-          "oklch(84% 0.024 167)",
-          "oklch(95% 0.012 167)"
+          "oklch(15% 0.033 163)",
+          "oklch(27% 0.046 163)",
+          "oklch(38% 0.055 163)",
+          "oklch(50% 0.055 163)",
+          "oklch(61% 0.055 163)",
+          "oklch(73% 0.044 163)",
+          "oklch(84% 0.027 163)",
+          "oklch(95% 0.013 163)"
         ]
       },
       "line-1": {

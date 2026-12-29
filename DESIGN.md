@@ -4,14 +4,15 @@ description: A dispatcher's train graph for MQTT connections, where an outage is
 colors:
   ground: "#f4f7f5"
   raised: "#e6ede9"
-  ink: "#12372a"
+  ink: "#1b4332"
   muted: "#47604f"
   rule: "#c9d6cf"
   control: "#6f8a7c"
-  bar: "#12372a"
+  bar: "#1b4332"
   on-bar: "#ffffff"
+  accent: "#d4a373"
   trouble: "#b80d25"
-  line-0: "#12372a"
+  line-0: "#1b4332"
   line-1: "#2464a8"
   line-2: "#6a4a9e"
   line-3: "#85560a"
@@ -139,6 +140,7 @@ Green-tinted neutrals carry the page; four line colours and one red carry meanin
 
 ### Primary
 - **Railway Green** (`ink`, `bar`): Text, the primary button, the graph readout and the header. The header stays the same green in both themes with white text; ink turns pale in dark.
+- **Sand** (`accent`): The current page in the header, and the primary button in the dark theme. Only on dark surfaces: on the light ground it has a contrast of 2:1.
 
 ### Secondary
 - **Line colours** (`line-0` green, `line-1` blue, `line-2` violet, `line-3` ochre): The name, line, heartbeat and end dot of a connection. Assigned by the alphabetical position of the name, repeating after four, so sorting lanes by trouble does not recolour them.
@@ -204,7 +206,7 @@ Controls, notices, payloads and the dialog have slightly eased corners (4px). Ro
 ### Buttons
 - **Shape:** 1px control-coloured border, 4px corners, 600 weight, 36px high with 12px sides (44px and 16px below 640px).
 - **Default:** Transparent; fills with the raised tone on hover. Disabled uses muted text and a rule-coloured border.
-- **Primary:** Ink fill, ground text, 90% opacity on hover. Used for the confirming button of a dialog.
+- **Primary:** Ink fill (sand in the dark theme), ground text, 90% opacity on hover. Used for the confirming button of a dialog.
 - **Danger:** Red text and border. Used only for the button that confirms a deletion.
 - **Focus:** 2px outline, 2px away, contrasting with the surface around the control.
 - **Motion:** Colour changes take 150ms; reduced motion removes all transitions.
@@ -213,7 +215,7 @@ Controls, notices, payloads and the dialog have slightly eased corners (4px). Ro
 Ground fill, control-coloured border, 4px corners, the same heights as buttons. The label sits above in muted label type. Same focus outline as buttons.
 
 ### Navigation
-Header links in white, 600 weight. The current page has a 2px underline; hover adds a thinner one. The Failed link carries its count as plain text.
+Header links in white, 600 weight. The current page is sand with a 2px underline; hover adds a thinner one. The Failed link carries its count as plain text.
 
 ### Lists
 Rows on the ground with a hairline above each. A message row fills with the raised tone on hover, turns its chevron when open and shows the payload under it.
