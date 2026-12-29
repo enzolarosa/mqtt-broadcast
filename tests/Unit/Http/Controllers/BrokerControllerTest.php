@@ -184,6 +184,8 @@ test('broker show returns 404 for non-existent broker', function () {
 });
 
 test('broker uptime is formatted correctly', function () {
+    $this->freezeTime();
+
     // Less than 1 minute
     $broker1 = BrokerProcess::create([
         'name' => 'broker-1',
