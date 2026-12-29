@@ -25,9 +25,9 @@ export interface Connection {
   state: ConnectionState;
   supervisors: Supervisor[];
   last_message_at: string | null;
-  messages_last_minute: number | null;
-  /** The last 60 complete minutes, or null when message logging is off */
-  messages_per_minute: number[] | null;
+  messages_last_minute: number;
+  /** The last 60 complete minutes */
+  messages_per_minute: number[];
   failed: number;
   retrying: number;
 }
@@ -40,6 +40,12 @@ export interface ConnectionsResponse {
 export interface DashboardStats {
   queue: { pending: number; name: string };
   memory: { current_mb: number; threshold_mb: number };
+}
+
+export interface TopicCount {
+  connection: string;
+  topic: string;
+  count: number;
 }
 
 export interface MessageLog {

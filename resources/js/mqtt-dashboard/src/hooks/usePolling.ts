@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * Load data now and after every interval. A failed refresh keeps the last data.
  * `key` identifies the request: data of an earlier key is never shown for a new one.
  */
-export function usePolling<T>(key: string, fetchFn: () => Promise<T>, enabled: boolean = true) {
+export function usePolling<T>(key: string, fetchFn: () => Promise<T>, enabled: boolean = true, interval: number = window.mqttBroadcast.refreshInterval) {
   const [result, setResult] = useState<{ key: string; data: T; at: number } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const fetchRef = useRef(fetchFn);
@@ -32,7 +32,7 @@ export function usePolling<T>(key: string, fetchFn: () => Promise<T>, enabled: b
     refetch();
     const timer = setInterval(() => {
       if (!document.hidden) refetch();
-    }, window.mqttBroadcast.refreshInterval);
+    }, interval);
     const onVisible = () => {
       if (!document.hidden) refetch();
     };
@@ -42,7 +42,7 @@ export function usePolling<T>(key: string, fetchFn: () => Promise<T>, enabled: b
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refetch, enabled]);
+  }, [refetch, enabled, interval]);
 
   const current = result?.key === key ? result : null;
 

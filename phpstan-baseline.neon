@@ -165,7 +165,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Http/Controllers/BrokerController.php
 
 		-
@@ -316,12 +316,6 @@ parameters:
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/MessageLogController.php
-
-		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
 			identifier: property.notFound
 			count: 4
@@ -336,7 +330,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$topic\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
@@ -363,7 +357,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
@@ -381,59 +375,14 @@ parameters:
 		-
 			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
-			count: 2
+			count: 1
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
 			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
-			count: 2
+			count: 1
 			path: src/Http/Controllers/MessageLogController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 4
-			path: src/Http/Controllers/MetricsController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$time_bucket\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/MetricsController.php
-
-		-
-			message: '''
-				#^Call to deprecated method get\(\) of class Illuminate\\Http\\Request\:
-				use \-\>input\(\) instead$#
-			'''
-			identifier: method.deprecated
-			count: 1
-			path: src/Http/Controllers/MetricsController.php
-
-		-
-			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MetricsController\:\:getThroughputByDay\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Http/Controllers/MetricsController.php
-
-		-
-			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MetricsController\:\:getThroughputByHour\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Http/Controllers/MetricsController.php
-
-		-
-			message: '#^Method enzolarosa\\MqttBroadcast\\Http\\Controllers\\MetricsController\:\:getThroughputByMinute\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Http/Controllers/MetricsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Http/Controllers/MetricsController.php
 
 		-
 			message: '#^If condition is always true\.$#'

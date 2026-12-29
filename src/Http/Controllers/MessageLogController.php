@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
+use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -111,33 +112,16 @@ class MessageLogController extends Controller
     }
 
     /**
-     * Get available topics.
-     *
-     * Returns list of unique topics with message counts.
+     * Get the topics with the most messages in the last 24 hours.
      */
-    public function topics(): JsonResponse
+    public function topics(MessageCountRepository $counts): JsonResponse
     {
-        if (! config('mqtt-broadcast.logs.enable', false)) {
-            return response()->json([
-                'data' => [],
-            ]);
-        }
-
-        $topics = MqttLogger::query()
-            ->selectRaw('topic, COUNT(*) as count')
-            ->where('created_at', '>', now()->subDay())
-            ->groupBy('topic')
-            ->orderBy('count', 'desc')
-            ->limit(20)
-            ->get();
-
         return response()->json([
-            'data' => $topics->map(function ($item) {
-                return [
-                    'topic' => $item->topic,
-                    'count' => $item->count,
-                ];
-            })->values(),
+            'data' => $counts->busiestTopics(now()->subDay(), 20)->map(fn (object $topic) => [
+                'connection' => $topic->connection,
+                'topic' => $topic->topic,
+                'count' => (int) $topic->total,
+            ]),
         ]);
     }
 

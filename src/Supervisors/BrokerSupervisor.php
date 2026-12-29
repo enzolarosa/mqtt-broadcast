@@ -12,7 +12,9 @@ use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\ListensForSignals;
 use enzolarosa\MqttBroadcast\MqttBroadcast;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
+use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
+use enzolarosa\MqttBroadcast\Support\MessageCounter;
 use enzolarosa\MqttBroadcast\Support\MessageLog;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use enzolarosa\MqttBroadcast\Support\TopicWatch;
@@ -65,6 +67,8 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     protected MessageLog $log;
 
     protected TopicWatch $watch;
+
+    protected MessageCounter $counter;
 
     /**
      * Number of consecutive connection failures.
@@ -161,6 +165,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
         );
         $this->log = new MessageLog;
         $this->watch = new TopicWatch($this->connection);
+        $this->counter = new MessageCounter($this->connection, app(MessageCountRepository::class));
 
         // Register this broker in the database
         // This ensures the broker is tracked for health monitoring and terminate commands
@@ -243,6 +248,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
             $this->receiveMessages($this->client);
             $this->log->flush();
             $this->watch->save();
+            $this->counter->save();
             $this->heartbeat();
         } catch (Throwable $e) {
             // Operational error (not connection) - log and attempt reconnect
@@ -299,6 +305,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
 
         $this->log->flush();
         $this->watch->save(force: true);
+        $this->counter->save(force: true);
         $this->exitCode = $status;
 
         // Remove broker record from database
@@ -599,6 +606,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     {
         $this->output('info', sprintf('📨 Message received on topic [%s] (%d bytes)', $topic, mb_strlen($message, '8bit')));
 
+        $this->counter->add($topic);
         $this->watch->seen($topic);
 
         if (config('mqtt-broadcast.logs.enable')) {

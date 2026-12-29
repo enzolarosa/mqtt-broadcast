@@ -13,7 +13,8 @@ The API layer follows a thin-controller pattern — each controller reads direct
 **Key design decisions:**
 
 - **No pagination** — all list endpoints use `limit` (max 100) instead of cursor/offset pagination, keeping the API simple for dashboard polling
-- **Logging dependency** — message, topic, and metrics endpoints return empty/disabled responses when `mqtt-broadcast.logs.enable` is `false`, rather than erroring
+- **Logging dependency** — message endpoints return empty/disabled responses when `mqtt-broadcast.logs.enable` is `false`, rather than erroring
+- **Counts do not need the log** — every process counts received messages in memory and adds them to `mqtt_message_counts`: per connection and minute every 10 seconds, per topic and hour every minute. A process that is killed loses what it did not save yet
 - **Connection status is computed** — `BrokerController::determineConnectionStatus()` derives status from heartbeat age, not a stored field
 - **Failed jobs use `external_id`** — UUID-based identification via the `HasExternalId` trait, not auto-increment `id`
 
@@ -42,15 +43,15 @@ All API requests follow this lifecycle:
 | `src/Http/Controllers/DashboardStatsController.php` | `calculateMemoryUsagePercent()` | Divides `$data['memory']` by threshold — always 0 due to key mismatch |
 | `src/Http/Controllers/DashboardStatsController.php` | `calculateUptime()` | `now()->diffInSeconds($startedAt, false)` — negative result (operands reversed vs HealthController) |
 | `src/Http/Controllers/ConnectionController.php` | `ConnectionController::index()` | One entry per connection with state, supervisors, messages per minute and failures |
-| `src/Http/Controllers/BrokerController.php` | `BrokerController::index()` | Maps all brokers with 2N+1 queries when logging enabled |
+| `src/Http/Controllers/BrokerController.php` | `BrokerController::index()` | Lists all brokers with the message counts of their connection |
 | `src/Http/Controllers/BrokerController.php` | `BrokerController::show()` | Loads `all()` then `firstWhere('id')` — no `findById()` on repository |
 | `src/Http/Controllers/BrokerController.php` | `determineConnectionStatus()` | 4-tier state machine; `null` heartbeat → `PHP_INT_MAX` → `disconnected` |
 | `src/Http/Controllers/BrokerController.php` | `formatMessage()` | Byte-level `strlen/substr` truncation at 100 — multibyte UTF-8 may split mid-character |
 | `src/Http/Controllers/MessageLogController.php` | `MessageLogController::index()` | 4 `json_decode` per message; LIKE wildcards `%`/`_` not escaped in topic filter |
 | `src/Http/Controllers/MessageLogController.php` | `MessageLogController::show()` | 3 `json_decode` per message; returns full untruncated message |
-| `src/Http/Controllers/MessageLogController.php` | `MessageLogController::topics()` | Top 20 topics in last 24h; `selectRaw` with `COUNT(*)` |
-| `src/Http/Controllers/MetricsController.php` | `getThroughputByMinute()` | Inclusive loop produces 61 points not 60; `DATE_FORMAT` MySQL-specific |
-| `src/Http/Controllers/MetricsController.php` | `getThroughputByHour()` / `getThroughputByDay()` | 25 / 8 points respectively (off-by-one); same gap-fill pattern |
+| `src/Http/Controllers/MessageLogController.php` | `MessageLogController::topics()` | Top 20 topics in last 24h |
+| `src/Http/Controllers/MetricsController.php` | `MetricsController::throughput()` | Inclusive loop: 61, 25 or 8 points |
+| `src/Repositories/MessageCountRepository.php` | `MessageCountRepository` | Writes and reads the message counts |
 | `src/Http/Controllers/MetricsController.php` | `MetricsController::summary()` | Rate dilution — divides by constant (60/24/7) not actual elapsed time |
 | `src/Http/Controllers/FailedJobController.php` | `FailedJobController::retry()` | Drops `retain` flag; 4 queries per retry (SELECT + dispatch + increment + update + fresh) |
 | `src/Http/Controllers/FailedJobController.php` | `FailedJobController::retryAll()` | Reads in chunks; one update and one dispatch per job |
@@ -199,7 +200,7 @@ Returns aggregated statistics for the dashboard overview cards. Message counts a
 
 **Notes:**
 - `status` is `"running"` if any active broker exists, `"stopped"` otherwise
-- `messages.*` are all `0` when `logs.enable` is `false`
+- `messages.*` are counted with and without the message log
 - `per_minute` is calculated as `last_hour / 60`
 - `failed_jobs.pending_retry` counts jobs where `retried_at IS NULL`
 
@@ -251,7 +252,7 @@ Lists every configured connection, and every other one that has a supervisor or 
 }
 ```
 
-`messages_per_minute` holds the 60 complete minutes from `meta.start` (shortened above). The message fields are `null` while message logging is off.
+`messages_per_minute` holds the 60 complete minutes from `meta.start` (shortened above). The counts do not need the message log and are up to 10 seconds old.
 
 | `state` | Meaning |
 |---|---|
@@ -312,6 +313,8 @@ Returns all registered brokers with computed status fields.
 **`status` field:** `active` if heartbeat within last 2 minutes, `stale` otherwise.
 
 **`uptime_human` format:** `"45s"`, `"12m"`, `"3h 15m"`
+
+**`messages_24h` and `last_message_at`** are those of the connection, so processes of the same connection have the same values.
 
 ---
 
@@ -475,17 +478,17 @@ Returns top 20 topics from the last 24 hours by message count.
 ```json
 {
   "data": [
-    { "topic": "sensors/temperature", "count": 450 },
-    { "topic": "sensors/humidity", "count": 320 },
-    { "topic": "devices/status", "count": 100 }
+    { "connection": "default", "topic": "sensors/temperature", "count": 450 },
+    { "connection": "default", "topic": "sensors/humidity", "count": 320 },
+    { "connection": "default", "topic": "devices/status", "count": 100 }
   ]
 }
 ```
 
 **Notes:**
-- Returns empty `data: []` when logging is disabled
-- Limited to top 20 topics
-- Only counts messages from the last 24 hours
+- Works with and without the message log
+- Each process counts at most 1000 topics per hour. Messages on more topics only count for the connection
+- Topics are counted by hour, so the oldest hour is left out unless it is complete
 
 ---
 
@@ -502,7 +505,7 @@ Returns time-series message counts for charting. Gaps are filled with zero-count
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `period` | string | `hour` | One of: `hour` (per-minute, 60 points), `day` (per-hour, 24 points), `week` (per-day, 7 points) |
+| `period` | string | `hour` | One of: `hour` (per-minute, 61 points), `day` (per-hour, 25 points), `week` (per-day, 8 points) |
 
 **Response (200):**
 
@@ -529,17 +532,7 @@ Returns time-series message counts for charting. Gaps are filled with zero-count
 | `day` | `H:00` | `"14:00"` |
 | `week` | `M d` | `"Mar 27"` |
 
-**Response (200) — logging disabled:**
-
-```json
-{
-  "data": [],
-  "meta": { "logging_enabled": false, "period": "hour" }
-}
-```
-
 **Notes:**
-- Uses `DATE_FORMAT()` SQL function (MySQL-specific)
 - Gap-filling iterates from period start to current time, inserting `count: 0` for missing buckets
 
 ---
@@ -574,12 +567,6 @@ Returns aggregated performance statistics across three time windows.
     }
   }
 }
-```
-
-**Response (200) — logging disabled:**
-
-```json
-{ "data": null }
 ```
 
 **Notes:**
@@ -810,7 +797,7 @@ For each message in the `index()` response, two helper methods are called:
 
 ### Throughput Data Point Count: Off-by-One
 
-The doc states "60 data points" for the `hour` period. The actual code uses an inclusive `while ($current <= $end)` loop from `now()->subHour()->startOfMinute()` to `now()->startOfMinute()`. This produces **61 data points** (minute 0 through minute 60 inclusive). Same pattern for `day` (25 points, not 24) and `week` (8 points, not 7). The `meta.data_points` field correctly reflects the actual count.
+The code uses an inclusive `while ($current <= $end)` loop from `now()->subHour()->startOfMinute()` to `now()->startOfMinute()`. This produces **61 data points** (minute 0 through minute 60 inclusive). Same pattern for `day` (25 points, not 24) and `week` (8 points, not 7). The `meta.data_points` field correctly reflects the actual count.
 
 ### LIKE Wildcard Characters Not Escaped in Filters
 
@@ -854,14 +841,6 @@ $broker = $brokerRepository->all()->firstWhere('id', $id);
 
 The `show()` method loads every broker from the database via `all()`, then filters in memory with `firstWhere()`. There is no `findById()` method on `BrokerRepository`. For deployments with many brokers, this loads the entire table for a single-record lookup.
 
-### BrokerController::index() O(n) Message Queries
-
-When logging is enabled, `index()` executes 2 queries per broker:
-1. `MqttLogger::where('broker', ...)->where('created_at', ...)->count()` — 24h message count
-2. `MqttLogger::where('broker', ...)->orderBy('created_at', 'desc')->first()` — last message timestamp
-
-For N brokers, this produces 1 + 2N queries (1 for `all()`, 2 per broker). No eager loading or batch query.
-
 ### Route Ordering: retry-all Before {id}
 
 In `routes/web.php`, `POST /failed-jobs/retry-all` is registered **before** `POST /failed-jobs/{id}/retry`. This is intentional — if reversed, the `{id}` wildcard would capture the literal string `"retry-all"` and attempt to look up a job with that external_id.
@@ -877,7 +856,7 @@ When a broker's `last_heartbeat_at` is null (never sent a heartbeat), `determine
 | `mqtt-broadcast.dashboard.prefix` | `mqtt-broadcast` | URL prefix for all routes |
 | `mqtt-broadcast.dashboard.domain` | `null` | Optional domain constraint |
 | `mqtt-broadcast.dashboard.middleware` | `['web']` | Middleware stack (Authorize is always appended) |
-| `mqtt-broadcast.logs.enable` | `false` | Enables message logging (required for messages, topics, metrics endpoints) |
+| `mqtt-broadcast.logs.enable` | `false` | Enables message logging (required for the messages endpoints) |
 | `mqtt-broadcast.queue.name` | `default` | Queue name checked by health and stats endpoints |
 | `mqtt-broadcast.memory.threshold_mb` | `128` | Memory threshold for health check status (but see memory key mismatch above) |
 | `mqtt-broadcast.master_supervisor.name` | `master` | Cache key suffix for master supervisor lookup (but see repository-pattern docs for name generation mismatch) |
@@ -886,7 +865,7 @@ When a broker's `last_heartbeat_at` is null (never sent a heartbeat), `determine
 
 | Scenario | Behavior |
 |----------|----------|
-| Logging disabled | Messages/topics/metrics return empty `data` with `logging_enabled: false` — no error |
+| Logging disabled | Messages return empty `data` with `logging_enabled: false` — no error |
 | Broker not found | 404 with `{ "error": "Broker not found" }` |
 | Message not found | 404 with `{ "error": "Message not found" }` |
 | Failed job not found | 404 via Laravel `ModelNotFoundException` (standard JSON response) |

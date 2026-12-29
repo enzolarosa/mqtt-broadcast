@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
-use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -56,9 +55,11 @@ test('it lists configured connections without a supervisor', function () {
         ->assertJsonPath('data.1.state', 'publish_only');
 });
 
-test('it counts messages by minute and failures by connection', function () {
-    foreach ([10, 20, 60 * 5, 60 * 5, 60 * 90] as $age) {
-        MqttLogger::forceCreate(['broker' => 'default', 'topic' => 't', 'message' => 'm', 'created_at' => now()->subSeconds($age)]);
+test('it counts messages by minute without the message log and failures by connection', function () {
+    config(['mqtt-broadcast.logs.enable' => false]);
+
+    foreach ([20, 10, 60 * 5, 60 * 5, 60 * 90] as $age) {
+        receivedMessages($age);
     }
     foreach ([null, now()] as $retriedAt) {
         FailedMqttJob::create(['broker' => 'default', 'topic' => 't', 'exception' => 'e', 'failed_at' => now(), 'retried_at' => $retriedAt]);
@@ -66,19 +67,11 @@ test('it counts messages by minute and failures by connection', function () {
 
     $connection = $this->get('/mqtt-broadcast/api/connections')->json('data.0');
 
-    expect($connection['messages_last_minute'])->toBe(2)
+    expect($connection['messages_last_minute'])->toBe(0)
         ->and($connection['messages_per_minute'])->toHaveCount(60)
         ->and($connection['messages_per_minute'][55])->toBe(2)
         ->and(array_sum($connection['messages_per_minute']))->toBe(2)
         ->and($connection['last_message_at'])->toStartWith('2026-01-01T12:00:20')
         ->and($connection['failed'])->toBe(2)
         ->and($connection['retrying'])->toBe(1);
-});
-
-test('it reports no message data when logging is off', function () {
-    config(['mqtt-broadcast.logs.enable' => false]);
-
-    $this->get('/mqtt-broadcast/api/connections')
-        ->assertJsonPath('meta.logging_enabled', false)
-        ->assertJsonPath('data.0.messages_per_minute', null);
 });

@@ -294,6 +294,7 @@ Only connections listed for the current environment are supervised.
 |-----|---------|---------|-------------|
 | `trim.messages` | `MQTT_TRIM_MESSAGES` | `24` | Hours to keep logged messages, `0` keeps them forever |
 | `trim.failed` | `MQTT_TRIM_FAILED` | `168` | Hours to keep failed messages, `0` keeps them forever |
+| `trim.counts` | `MQTT_TRIM_COUNTS` | `192` | Hours to keep the message counts, `0` keeps them forever |
 
 ### Dead Letter Queue
 

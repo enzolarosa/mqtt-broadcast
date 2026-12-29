@@ -49,9 +49,7 @@ export function ConnectionGraph({ connections, start, now, seenAt }: ConnectionG
   return (
     <section aria-label="Connections" onPointerMove={onPointerMove} onPointerLeave={() => setMinute(null)}>
       <p className="mb-1 flex flex-wrap gap-x-5 text-sm text-muted">
-        {window.mqttBroadcast.loggingEnabled
-          ? <span className="inline-flex items-center gap-2"><span className="w-5 border-t-[3px] border-current" />Messages per minute, each line on its own scale</span>
-          : <span>Messages are not counted while message logging is off</span>}
+        <span className="inline-flex items-center gap-2"><span className="w-5 border-t-[3px] border-current" />Messages per minute, each line on its own scale</span>
         <span className="inline-flex items-center gap-2"><span className="w-5 border-t border-current" />Supervisor has a heartbeat</span>
       </p>
       <div className="lane sticky top-0 z-10 bg-ground" aria-hidden="true">
@@ -96,8 +94,7 @@ interface LaneProps {
 }
 
 function Lane({ connection, color, axis, now, seenAt, minute, compact }: LaneProps) {
-  const counts = connection.messages_per_minute;
-  const peak = Math.max(...(counts ?? []), 0);
+  const peak = Math.max(...connection.messages_per_minute, 0);
 
   return (
     <li className="lane border-t pb-4 pt-3 md:py-0">
@@ -114,14 +111,14 @@ function Lane({ connection, color, axis, now, seenAt, minute, compact }: LanePro
 
       <div className={`flex flex-wrap items-center gap-x-5 self-center text-[0.9375rem] md:col-start-2 lg:col-start-3 lg:block ${compact ? 'md:py-2' : 'md:py-3'}`}>
         <p><StateLabel connection={connection} seenAt={seenAt} /></p>
-        {counts && connection.state !== 'publish_only' && (
+        {connection.state !== 'publish_only' && (
           <p>
             {connection.last_message_at
               ? <>Last message <time dateTime={connection.last_message_at} title={at(connection.last_message_at)}>{seenAt === null ? ago(connection.last_message_at, now) : `at ${at(connection.last_message_at)}`}</time></>
               : 'No messages yet'}
           </p>
         )}
-        {seenAt === null && !!connection.messages_last_minute
+        {seenAt === null && connection.messages_last_minute > 0
           ? <p>{plural(connection.messages_last_minute, 'message')} in the last minute{peak > 0 && `, peak ${peak.toLocaleString()}`}</p>
           : peak > 0 && <p>Peak {peak.toLocaleString()} per minute</p>}
         {connection.failed > 0 && (
@@ -183,7 +180,7 @@ function Rules({ axis, every, width, className }: { axis: Axis; every: number; w
 }
 
 function Plot({ connection, color, axis, minute, compact }: Omit<LaneProps, 'now' | 'seenAt'>) {
-  const counts = connection.messages_per_minute ?? [];
+  const counts = connection.messages_per_minute;
   const peak = Math.max(...counts, 1);
   const x = (index: number) => ((index + 0.5) / 61) * 100;
   const y = (count: number) => 86 - (count / peak) * 62;
@@ -202,18 +199,14 @@ function Plot({ connection, color, axis, minute, compact }: Omit<LaneProps, 'now
   const ended = connection.state === 'stopped' && heartbeat && Date.parse(heartbeat) >= axis.start;
   // Messages can end long before the heartbeat does
   const endsAt = last >= 0 && !(ended && alive && alive.to - x(last) > 3) ? { left: x(last), top: y(counts[last]) } : alive && { left: alive.to, top: 86 };
-  const hovered = minute !== null && counts.length > 0 ? counts[minute] : null;
+  const hovered = minute !== null ? counts[minute] : null;
 
   return (
     <div
       data-plot
       className={`relative ${compact ? 'min-h-16' : 'min-h-28'}`}
       role="img"
-      aria-label={
-        connection.messages_per_minute
-          ? `${connection.name}: ${plural(counts.reduce((sum, count) => sum + count, 0), 'message')} in the last hour, at most ${peak} per minute`
-          : `${connection.name}: time with a heartbeat in the last hour`
-      }
+      aria-label={`${connection.name}: ${plural(counts.reduce((sum, count) => sum + count, 0), 'message')} in the last hour, at most ${Math.max(...counts)} per minute`}
     >
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Rules axis={axis} every={1} className="hidden opacity-50 md:inline" width={1} />

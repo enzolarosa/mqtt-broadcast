@@ -7,6 +7,7 @@ namespace enzolarosa\MqttBroadcast;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
+use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 
 trait ServiceBindings
 {
@@ -22,5 +23,6 @@ trait ServiceBindings
         // Repository services...
         BrokerRepository::class,
         MasterSupervisorRepository::class,
+        MessageCountRepository::class,
     ];
 }

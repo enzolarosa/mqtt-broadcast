@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
-use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 
@@ -123,20 +122,9 @@ test('broker index includes message count when logging enabled', function () {
         'last_heartbeat_at' => now(),
     ]);
 
-    // Create messages for this broker
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'test/topic',
-        'message' => '{"test": true}',
-        'created_at' => now()->subHours(2),
-    ]);
-
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'test/topic',
-        'message' => '{"test": true}',
-        'created_at' => now()->subHour(),
-    ]);
+    receivedMessages(7200);
+    receivedMessages(3600);
+    receivedMessages(3600, connection: 'other');
 
     $response = $this->get('/mqtt-broadcast/api/brokers');
 

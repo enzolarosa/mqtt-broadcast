@@ -7,6 +7,7 @@ use enzolarosa\MqttBroadcast\Models\BrokerProcess;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -64,4 +65,19 @@ test('it removes supervisors without a heartbeat for a day', function () {
     TrimJob::dispatchSync();
 
     expect(BrokerProcess::pluck('name')->all())->toBe(['stopped']);
+});
+
+test('it removes old message counts, also with a config from before they existed', function () {
+    config(['mqtt-broadcast.trim' => ['messages' => 24, 'failed' => 168]]);
+    receivedMessages(3600 * 24 * 7);
+    receivedMessages(3600 * 24 * 9);
+
+    TrimJob::dispatchSync();
+    expect(DB::table('mqtt_message_counts')->count())->toBe(1);
+
+    config(['mqtt-broadcast.trim.counts' => 0]);
+    receivedMessages(3600 * 24 * 90);
+
+    TrimJob::dispatchSync();
+    expect(DB::table('mqtt_message_counts')->count())->toBe(2);
 });

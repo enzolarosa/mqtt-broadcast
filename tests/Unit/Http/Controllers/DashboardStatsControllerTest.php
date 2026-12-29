@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
-use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use enzolarosa\MqttBroadcast\Repositories\MasterSupervisorRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -104,8 +103,8 @@ test('stats endpoint shows correct memory usage percentage', function () {
         ]);
 });
 
-test('stats endpoint includes message counts when logging enabled', function () {
-    config(['mqtt-broadcast.logs.enable' => true]);
+test('stats endpoint includes message counts without the message log', function () {
+    config(['mqtt-broadcast.logs.enable' => false]);
 
     BrokerProcess::create([
         'name' => 'broker-1',
@@ -116,20 +115,8 @@ test('stats endpoint includes message counts when logging enabled', function () 
         'last_heartbeat_at' => now(),
     ]);
 
-    // Create test messages
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'test/topic',
-        'message' => '{"test": true}',
-        'created_at' => now()->subMinutes(30),
-    ]);
-
-    MqttLogger::create([
-        'broker' => 'default',
-        'topic' => 'test/topic',
-        'message' => '{"test": true}',
-        'created_at' => now()->subMinutes(10),
-    ]);
+    receivedMessages(1800);
+    receivedMessages(600);
 
     $masterRepo = new MasterSupervisorRepository();
     $masterRepo->update('master-broker', [
@@ -146,7 +133,7 @@ test('stats endpoint includes message counts when logging enabled', function () 
             'data' => [
                 'messages' => [
                     'last_hour' => 2,
-                    'logging_enabled' => true,
+                    'logging_enabled' => false,
                 ],
             ],
         ]);

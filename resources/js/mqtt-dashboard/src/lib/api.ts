@@ -5,6 +5,7 @@ import type {
   FailedJob,
   FailedJobDetails,
   MessageLog,
+  TopicCount,
 } from '@/types';
 
 // Get config from window (injected in blade template)
@@ -38,6 +39,9 @@ export const dashboardApi = {
 
   getStats: async (): Promise<DashboardStats> =>
     (await api.get<{ data: DashboardStats }>('/stats')).data.data,
+
+  getTopics: async (): Promise<TopicCount[]> =>
+    (await api.get<{ data: TopicCount[] }>('/topics')).data.data,
 
   getMessages: async (params: Filters): Promise<MessageLog[]> =>
     (await api.get<{ data: MessageLog[] }>('/messages', { params })).data.data,
