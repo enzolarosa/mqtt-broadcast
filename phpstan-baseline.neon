@@ -163,12 +163,6 @@ parameters:
 			path: src/Commands/MqttBroadcastTestCommand.php
 
 		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Http/Controllers/BrokerController.php
-
-		-
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$topic\.$#'
 			identifier: property.notFound
 			count: 1
@@ -313,12 +307,6 @@ parameters:
 			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$broker\.$#'
 			identifier: property.notFound
 			count: 2
-			path: src/Http/Controllers/MessageLogController.php
-
-		-
-			message: '#^Access to an undefined property enzolarosa\\MqttBroadcast\\Models\\MqttLogger\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 4
 			path: src/Http/Controllers/MessageLogController.php
 
 		-

@@ -31,6 +31,7 @@ All paths are relative to `resources/js/mqtt-dashboard/src`.
 | `components/Dashboard.tsx` | Header, page selection, headline, recovery instruction |
 | `components/ConnectionGraph.tsx` | Lanes, time axis, readout of one minute |
 | `components/Messages.tsx` | Message list and filters, busiest topics. Updates wait while a message is open |
+| `components/Topics.tsx` | Followed and hidden topics, with the message that offers to undo |
 | `components/FailedMessages.tsx` | Failed messages, retry, delete |
 | `components/ConfirmDialog.tsx`, `Notice.tsx`, `StateLabel.tsx`, `ThemeToggle.tsx` | Shared parts |
 | `hooks/usePolling.ts` | Loads now and at every interval, pauses in a hidden tab, keeps the last data when a refresh fails |

@@ -116,16 +116,27 @@ class MessageCountRepository
     }
 
     /**
+     * @return string|null An ISO date
+     */
+    public function lastMessage(string $connection, string $topic): ?string
+    {
+        $date = DB::table(self::TABLE)->where('topic', $topic)->where('connection', $connection)->max('last_message_at');
+
+        return $date === null ? null : Carbon::parse($date)->toIso8601String();
+    }
+
+    /**
      * The topics with the most messages.
      *
      * @return Collection<int, object{connection: string, topic: string, total: int|string}>
      */
-    public function busiestTopics(DateTimeInterface $since, int $limit): Collection
+    public function busiestTopics(DateTimeInterface $since, int $limit, ?TopicRepository $withoutHidden = null): Collection
     {
         /** @var Collection<int, object{connection: string, topic: string, total: int|string}> */
         return DB::table(self::TABLE)
             ->where('topic', '!=', '')
             ->where('period', '>=', $since)
+            ->tap(fn (Builder $query) => $withoutHidden?->withoutHidden($query))
             ->selectRaw('connection, topic, SUM(messages) as total')
             ->groupBy('connection', 'topic')
             ->orderByDesc('total')

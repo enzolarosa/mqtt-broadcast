@@ -6,6 +6,7 @@ namespace enzolarosa\MqttBroadcast\Http\Controllers;
 
 use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
+use enzolarosa\MqttBroadcast\Repositories\TopicRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -21,12 +22,13 @@ class MessageLogController extends Controller
      * - Filter by topic (partial match)
      * - Filter by direction (received or published)
      * - Filter by time (from and to, both included)
+     * - Leave out the hidden topics (without_hidden)
      * - Limit results (default: 30, max: 100)
      * - Older messages with the next_cursor of the previous page
      *
      * Only works if logging is enabled in config.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, TopicRepository $topics): JsonResponse
     {
         // Check if logging is enabled
         if (! config('mqtt-broadcast.logs.enable', false)) {
@@ -70,6 +72,10 @@ class MessageLogController extends Controller
 
         if ($to = $request->input('to')) {
             $query->where('created_at', '<=', Carbon::parse($to)->setTimezone(config('app.timezone')));
+        }
+
+        if ($request->boolean('without_hidden')) {
+            $topics->withoutHidden($query);
         }
 
         // Limit results (default: 30, max: 100)
@@ -144,10 +150,10 @@ class MessageLogController extends Controller
     /**
      * Get the topics with the most messages in the last 24 hours.
      */
-    public function topics(MessageCountRepository $counts): JsonResponse
+    public function topics(Request $request, MessageCountRepository $counts, TopicRepository $topics): JsonResponse
     {
         return response()->json([
-            'data' => $counts->busiestTopics(now()->subDay(), 20)->map(fn (object $topic) => [
+            'data' => $counts->busiestTopics(now()->subDay(), 20, $request->boolean('without_hidden') ? $topics : null)->map(fn (object $topic) => [
                 'connection' => $topic->connection,
                 'topic' => $topic->topic,
                 'count' => (int) $topic->total,

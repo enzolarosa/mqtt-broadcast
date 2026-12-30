@@ -4,6 +4,7 @@ import { FailedMessages } from './FailedMessages';
 import { BusiestTopics, LatestMessages, Messages } from './Messages';
 import { Loading, LoadError } from './Notice';
 import { ThemeToggle } from './ThemeToggle';
+import { FollowedTopics, TopicsProvider } from './Topics';
 import { describeError } from '@/lib/api';
 import { headline, plural, sortConnections, type Headline } from '@/lib/health';
 import { at } from '@/lib/time';
@@ -38,7 +39,7 @@ export function Dashboard() {
   }, [status?.trouble, status?.title]);
 
   return (
-    <>
+    <TopicsProvider>
       <header className="bg-bar text-white">
         <div className="mx-auto flex max-w-[90rem] flex-wrap items-center gap-x-6 px-4 sm:px-8">
           <a href={link('connections')} className="mr-auto py-3 text-lg font-bold">{TITLE}</a>
@@ -81,6 +82,7 @@ export function Dashboard() {
                   {!outdated && <Recovery connections={connections} />}
                 </div>
                 <ConnectionGraph connections={connections} start={data.meta.start} now={now} seenAt={outdated ? updatedAt : null} onChange={refetch} />
+                <FollowedTopics now={now} />
                 <LatestMessages />
                 <BusiestTopics />
                 <Process />
@@ -89,7 +91,7 @@ export function Dashboard() {
           </>
         )}
       </main>
-    </>
+    </TopicsProvider>
   );
 }
 

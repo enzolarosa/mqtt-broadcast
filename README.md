@@ -524,6 +524,8 @@ The log contains the messages that your application receives and those that it p
 
 Messages are deleted after 24 hours and failed messages after 7 days. Change this with `MQTT_TRIM_MESSAGES` and `MQTT_TRIM_FAILED`, in hours. `0` keeps them forever.
 
+In the dashboard you can follow a topic to see its latest message on the first page, and hide topics that only add noise, also with a filter such as `devices/+/heartbeat`. Both apply to every user, and hidden topics are still received and stored.
+
 The dashboard counts messages without the log. The counts are deleted after 8 days (`MQTT_TRIM_COUNTS`).
 
 Query logged messages:
