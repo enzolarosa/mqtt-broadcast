@@ -155,3 +155,42 @@ test('it saves when a watched topic had its last message', function () {
 
     expect(DB::table('mqtt_topics')->sole()->topic)->toBe(MqttBroadcast::getTopic('test'));
 });
+
+test('processes share the messages, separate servers do not', function (array $config, int $copies) {
+    config(['mqtt-broadcast.connections.default' => [...config('mqtt-broadcast.connections.default'), 'clientId' => null, 'qos' => 1, ...$config]]);
+    $supervisors = [($this->supervisor)(), ($this->supervisor)()];
+    $handled = [0, 0];
+    $listen = function () use ($supervisors, &$handled) {
+        foreach ($supervisors as $i => $supervisor) {
+            $before = count($this->received);
+            $supervisor->monitor();
+            $handled[$i] += count($this->received) - $before;
+        }
+    };
+    $listen();
+
+    $sent = array_map(strval(...), range(1, 100));
+    $publisher = app(MqttClientFactory::class)->create('default', 'publisher-'.Str::random(8));
+    $publisher->connect();
+    foreach ($sent as $message) {
+        $publisher->publish(MqttBroadcast::getTopic('test'), $message, 1);
+    }
+    $publisher->loop(true, true, 5);
+    $publisher->disconnect();
+
+    $deadline = microtime(true) + 5;
+    while (count($this->received) < 100 * $copies && microtime(true) < $deadline) {
+        $listen();
+    }
+    // A copy too many would arrive now
+    usleep(200_000);
+    $listen();
+    array_walk($supervisors, fn (BrokerSupervisor $supervisor) => $supervisor->terminate());
+
+    expect($this->received)->toEqualCanonicalizing(array_merge(...array_fill(0, $copies, $sent)))
+        ->and(min($handled))->toBeGreaterThan(0);
+})->with([
+    'processes of one server' => [['processes' => 2], 1],
+    'servers that share' => [['shared' => true], 1],
+    'servers that do not share' => [[], 2],
+]);
