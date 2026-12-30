@@ -8,6 +8,7 @@ use enzolarosa\MqttBroadcast\Exceptions\MqttBroadcastException;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
 use enzolarosa\MqttBroadcast\MqttBroadcast;
+use enzolarosa\MqttBroadcast\Support\MessageLog;
 use enzolarosa\MqttBroadcast\Support\RateLimitService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -104,8 +105,10 @@ class MqttMessageJob implements ShouldQueue
                 $this->message = json_encode($this->message, JSON_THROW_ON_ERROR);
             }
 
+            $topic = MqttBroadcast::getTopic($this->topic, $this->broker);
+
             $mqtt->publish(
-                MqttBroadcast::getTopic($this->topic, $this->broker),
+                $topic,
                 $this->message,
                 $this->cachedQos,
                 $this->cachedRetain,
@@ -121,6 +124,12 @@ class MqttMessageJob implements ShouldQueue
         }
 
         $this->failedJob()?->delete();
+
+        if (config('mqtt-broadcast.logs.enable')) {
+            $log = new MessageLog;
+            $log->add($this->broker, $topic, $this->message, published: true);
+            $log->flush();
+        }
     }
 
     /**

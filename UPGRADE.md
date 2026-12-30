@@ -18,6 +18,10 @@ This document outlines the breaking changes and upgrade steps between major vers
 
 Received messages are saved in groups, directly by the process that received them. `logs.queue` is now only used to delete old records. If a process is killed, the messages of its last second can be missing from the log. The listener `enzolarosa\MqttBroadcast\Listeners\Logger` was removed: let the queue finish before you deploy, or its waiting jobs fail.
 
+#### Published messages are logged too
+
+With `MQTT_LOG_ENABLE=true`, `mqtt_loggers` now also contains the messages that your application publishes, so it can grow faster. If you read this table yourself, add `where('published', false)` to get only received messages. `/api/messages` returns both unless you pass `direction=received`.
+
 #### A connection without `clientId` uses a clean session
 
 Without a fixed `clientId`, `clean_session` set to `false` left an unused session on the broker after every restart. It is now ignored in that case. Set a `clientId` to receive the messages that were sent while you were offline.
@@ -51,7 +55,7 @@ Logged messages are deleted after 24 hours and failed messages after 7 days. **T
 
 #### Run the migrations
 
-`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, a column to `mqtt_brokers` and the tables `mqtt_topics` and `mqtt_message_counts`. Run it before you start the new version.
+`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, a column to `mqtt_loggers`, a column to `mqtt_brokers` and the tables `mqtt_topics` and `mqtt_message_counts`. Run it before you start the new version.
 
 #### The dashboard counts messages without the log
 

@@ -89,7 +89,7 @@ return [
     | Message Logging
     |--------------------------------------------------------------------------
     |
-    | Enable database logging to store all received MQTT messages.
+    | Enable database logging to store all received and published MQTT messages.
     | Useful for debugging and message history.
     |
     */

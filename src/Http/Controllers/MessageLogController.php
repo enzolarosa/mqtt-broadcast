@@ -9,17 +9,20 @@ use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Carbon;
 
 class MessageLogController extends Controller
 {
     /**
-     * Get recent MQTT messages.
+     * Get the stored MQTT messages, newest first.
      *
-     * Returns paginated list of recent messages with filtering options:
+     * Returns one page of messages with filtering options:
      * - Filter by broker connection
      * - Filter by topic (partial match)
+     * - Filter by direction (received or published)
+     * - Filter by time (from and to, both included)
      * - Limit results (default: 30, max: 100)
-     * - Order by created_at desc
+     * - Older messages with the next_cursor of the previous page
      *
      * Only works if logging is enabled in config.
      */
@@ -36,8 +39,15 @@ class MessageLogController extends Controller
             ]);
         }
 
+        $request->validate([
+            'direction' => 'nullable|in:received,published',
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
+        ]);
+
         $query = MqttLogger::query()
-            ->orderBy('created_at', 'desc');
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc');
 
         // Filter by broker
         if ($broker = $request->get('broker')) {
@@ -49,30 +59,49 @@ class MessageLogController extends Controller
             $query->where('topic', 'like', "%{$topic}%");
         }
 
-        // Limit results (default: 30, max: 100)
-        $limit = min((int) $request->get('limit', 30), 100);
+        if ($direction = $request->input('direction')) {
+            $query->where('published', $direction === 'published');
+        }
 
-        $messages = $query->limit($limit)->get();
+        // The log is stored in the timezone of the application
+        if ($from = $request->input('from')) {
+            $query->where('created_at', '>=', Carbon::parse($from)->setTimezone(config('app.timezone')));
+        }
+
+        if ($to = $request->input('to')) {
+            $query->where('created_at', '<=', Carbon::parse($to)->setTimezone(config('app.timezone')));
+        }
+
+        // Limit results (default: 30, max: 100)
+        $limit = max(1, min((int) $request->get('limit', 30), 100));
+
+        // Pages by position: with page numbers, new messages would move the older ones to another page
+        $messages = $query->cursorPaginate($limit);
 
         return response()->json([
-            'data' => $messages->map(function ($log) {
+            'data' => array_map(function (MqttLogger $log) {
                 return [
                     'id' => $log->id,
                     'broker' => $log->broker,
                     'topic' => $log->topic,
+                    'direction' => $log->published ? 'published' : 'received',
                     'message' => $this->formatMessage($log->payload()),
                     'message_preview' => $this->getMessagePreview($log->payload()),
                     'created_at' => $log->created_at->toIso8601String(),
                     'created_at_human' => $log->created_at->diffForHumans(),
                 ];
-            })->values(),
+            }, $messages->items()),
             'meta' => [
                 'logging_enabled' => true,
                 'count' => $messages->count(),
                 'limit' => $limit,
+                'next_cursor' => $messages->nextCursor()?->encode(),
                 'filters' => [
                     'broker' => $request->get('broker'),
                     'topic' => $request->get('topic'),
+                    'direction' => $direction,
+                    'from' => $from,
+                    'to' => $to,
                 ],
             ],
         ]);
@@ -102,6 +131,7 @@ class MessageLogController extends Controller
                 'id' => $log->id,
                 'broker' => $log->broker,
                 'topic' => $log->topic,
+                'direction' => $log->published ? 'published' : 'received',
                 'message' => $log->message, // Full message
                 'is_json' => $this->isJson($log->payload()),
                 'message_parsed' => $this->parseMessage($log->payload()),

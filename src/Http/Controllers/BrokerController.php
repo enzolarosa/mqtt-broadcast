@@ -75,6 +75,7 @@ class BrokerController extends Controller
         $recentMessages = [];
         if (config('mqtt-broadcast.logs.enable', false)) {
             $recentMessages = MqttLogger::where('broker', $broker->connection)
+                ->where('published', false)
                 ->orderBy('created_at', 'desc')
                 ->limit(10)
                 ->get()

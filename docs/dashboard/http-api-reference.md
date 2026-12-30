@@ -372,7 +372,7 @@ Returns broker detail with last 10 messages (if logging enabled).
 **Route name:** `mqtt-broadcast.messages.index`
 **Controller:** `MessageLogController::index()`
 
-Returns recent messages with optional filtering. Requires `logs.enable: true`.
+Returns received and published messages, newest first, with optional filtering. Requires `logs.enable: true`.
 
 **Query parameters:**
 
@@ -380,7 +380,10 @@ Returns recent messages with optional filtering. Requires `logs.enable: true`.
 |-----------|------|---------|-------------|
 | `broker` | string | — | Exact match on broker connection name |
 | `topic` | string | — | Partial match (`LIKE %topic%`) |
+| `direction` | string | — | `received` or `published` |
+| `from`, `to` | date | — | Both included, for example `2026-12-30T10:00:00Z` |
 | `limit` | int | 30 | Max results (capped at 100) |
+| `cursor` | string | — | The `next_cursor` of the previous page, for older messages |
 
 **Response (200) — logging enabled:**
 
@@ -391,6 +394,7 @@ Returns recent messages with optional filtering. Requires `logs.enable: true`.
       "id": 100,
       "broker": "local",
       "topic": "sensors/temperature",
+      "direction": "received",
       "message": "{\n  \"value\": 22.5\n}",
       "message_preview": "{\"value\":22.5,\"unit\":\"celsius\"}",
       "created_at": "2026-03-27T09:59:30+00:00",
@@ -401,9 +405,13 @@ Returns recent messages with optional filtering. Requires `logs.enable: true`.
     "logging_enabled": true,
     "count": 30,
     "limit": 30,
+    "next_cursor": "eyJjcmVhdGVkX2F0Ijoi…",
     "filters": {
       "broker": null,
-      "topic": null
+      "topic": null,
+      "direction": null,
+      "from": null,
+      "to": null
     }
   }
 }
@@ -424,6 +432,8 @@ Returns recent messages with optional filtering. Requires `logs.enable: true`.
 **Notes:**
 - `message` is pretty-printed JSON (if valid JSON), raw string otherwise
 - `message_preview` is compact JSON truncated to 100 characters
+- `next_cursor` is `null` on the last page
+- A wrong `direction`, `from` or `to` returns 422
 
 ---
 
@@ -443,6 +453,7 @@ Returns full message detail with parsed content.
     "id": 100,
     "broker": "local",
     "topic": "sensors/temperature",
+    "direction": "received",
     "message": "{\"value\":22.5,\"unit\":\"celsius\"}",
     "is_json": true,
     "message_parsed": {

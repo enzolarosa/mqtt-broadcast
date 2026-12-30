@@ -283,7 +283,7 @@ Only connections listed for the current environment are supervised.
 
 | Key | Env Var | Default | Description |
 |-----|---------|---------|-------------|
-| `logs.enable` | `MQTT_LOG_ENABLE` | `false` | Store all received messages in DB |
+| `logs.enable` | `MQTT_LOG_ENABLE` | `false` | Store all received and published messages in DB |
 | `logs.queue` | `MQTT_LOG_JOB_QUEUE` | `default` | Queue for the job that deletes old records |
 | `logs.connection` | `MQTT_LOG_CONNECTION` | `null` (app default) | Database connection for log table |
 | `logs.table` | `MQTT_LOG_TABLE` | `mqtt_loggers` | Table name |

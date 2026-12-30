@@ -4,7 +4,7 @@ import type {
   DashboardStats,
   FailedJob,
   FailedJobDetails,
-  MessageLog,
+  MessagePage,
   TopicCount,
 } from '@/types';
 
@@ -33,6 +33,13 @@ export interface Filters {
   limit?: number;
 }
 
+export interface MessageFilters extends Filters {
+  direction?: string;
+  from?: string;
+  to?: string;
+  cursor?: string;
+}
+
 export const dashboardApi = {
   getConnections: async (): Promise<ConnectionsResponse> =>
     (await api.get<ConnectionsResponse>('/connections')).data,
@@ -43,8 +50,8 @@ export const dashboardApi = {
   getTopics: async (): Promise<TopicCount[]> =>
     (await api.get<{ data: TopicCount[] }>('/topics')).data.data,
 
-  getMessages: async (params: Filters): Promise<MessageLog[]> =>
-    (await api.get<{ data: MessageLog[] }>('/messages', { params })).data.data,
+  getMessages: async (params: MessageFilters): Promise<MessagePage> =>
+    (await api.get<MessagePage>('/messages', { params })).data,
 
   getFailedJobs: async (params: Filters): Promise<FailedJob[]> =>
     (await api.get<{ data: FailedJob[] }>('/failed-jobs', { params })).data.data,
