@@ -55,6 +55,11 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     protected bool $working = true;
 
     /**
+     * Indicates if the connection is paused on every server.
+     */
+    protected bool $connectionPaused = false;
+
+    /**
      * Exit code of the process, once it has to stop.
      */
     protected ?int $exitCode = null;
@@ -199,7 +204,8 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
                 return $this->exitCode;
             }
 
-            $this->working ? $this->monitor() : $this->heartbeat();
+            $this->checkConnectionPause();
+            $this->isWorking() ? $this->monitor() : $this->heartbeat();
 
             // Paused, or waiting to connect again
             usleep((int) max(0, 1_000_000 * (1 - (microtime(true) - $startedAt))));
@@ -215,7 +221,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
      */
     public function monitor(): void
     {
-        if (! $this->working) {
+        if (! $this->isWorking()) {
             return;
         }
 
@@ -282,7 +288,32 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     public function continue(): void
     {
         $this->working = true;
-        $this->repository->setWorking($this->brokerName, true);
+        $this->repository->setWorking($this->brokerName, $this->isWorking());
+    }
+
+    /**
+     * Follow a pause of the connection, which can come from any server or the dashboard.
+     */
+    public function checkConnectionPause(): void
+    {
+        try {
+            $paused = $this->repository->isConnectionPaused($this->connection);
+
+            if ($paused === $this->connectionPaused) {
+                return;
+            }
+
+            if ($paused) {
+                $this->disconnect();
+            }
+
+            $this->repository->setWorking($this->brokerName, $this->working && ! $paused);
+            $this->connectionPaused = $paused;
+            $this->output('info', $paused ? 'The connection is paused' : 'The connection continues');
+        } catch (Throwable $e) {
+            // Messages can still be received while the database is down
+            $this->output('error', sprintf('[%d] %s', $e->getCode(), $e->getMessage()));
+        }
     }
 
     /**
@@ -327,7 +358,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
      */
     public function isWorking(): bool
     {
-        return $this->working;
+        return $this->working && ! $this->connectionPaused;
     }
 
     /**

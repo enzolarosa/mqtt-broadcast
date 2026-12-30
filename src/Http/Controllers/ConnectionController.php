@@ -33,13 +33,14 @@ class ConnectionController extends Controller
 
         $perMinute = $counts->perMinute($start);
         $lastMessages = $counts->lastMessages();
+        $paused = $brokerRepository->pausedConnections();
 
         $names = $states->keys()
             ->merge($failed->keys())
             ->merge(array_keys((array) config('mqtt-broadcast.connections', [])))
             ->unique();
 
-        $data = $names->map(function (string $name) use ($supervisors, $states, $start, $failed, $perMinute, $lastMessages) {
+        $data = $names->map(function (string $name) use ($supervisors, $states, $start, $failed, $perMinute, $lastMessages, $paused) {
             $config = config("mqtt-broadcast.connections.{$name}");
             $minutes = $this->fillMinutes($start, $perMinute->get($name, collect()));
             $processes = $supervisors->get($name, collect())->map(fn (BrokerProcess $process) => $this->formatSupervisor($process));
@@ -50,6 +51,7 @@ class ConnectionController extends Controller
                 'port' => isset($config['port']) ? (int) $config['port'] : null,
                 'tls' => (bool) ($config['use_tls'] ?? config('mqtt-broadcast.defaults.connection.use_tls', false)),
                 'state' => $states->get($name, 'publish_only'),
+                'paused_at' => $paused->has($name) ? Carbon::parse($paused->get($name))->toIso8601String() : null,
                 'supervisors' => $processes->values(),
                 'last_message_at' => $lastMessages->get($name),
                 'messages_last_minute' => $minutes[59],
@@ -67,6 +69,24 @@ class ConnectionController extends Controller
                 'now' => now()->toIso8601String(),
             ],
         ]);
+    }
+
+    /**
+     * Pause a connection on every server.
+     */
+    public function pause(string $name, BrokerRepository $brokerRepository): JsonResponse
+    {
+        abort_unless($brokerRepository->connectionStates()->has($name), 404);
+        $brokerRepository->pauseConnection($name);
+
+        return response()->json(status: 202);
+    }
+
+    public function continue(string $name, BrokerRepository $brokerRepository): JsonResponse
+    {
+        $brokerRepository->continueConnection($name);
+
+        return response()->json(status: 202);
     }
 
     /**

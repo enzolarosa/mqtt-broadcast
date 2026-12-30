@@ -11,6 +11,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->app['env'] = 'local';
     $this->travelTo('2026-01-01 12:00:30');
+    config(['session.driver' => 'array']);
+    $this->withSession(['_token' => 'token'])->withHeader('X-CSRF-TOKEN', 'token');
 });
 
 function supervisor(int $startedAgo, int $heartbeatAgo, array $attributes = []): void
@@ -74,4 +76,31 @@ test('it counts messages by minute without the message log and failures by conne
         ->and($connection['last_message_at'])->toStartWith('2026-01-01T12:00:20')
         ->and($connection['failed'])->toBe(2)
         ->and($connection['retrying'])->toBe(1);
+});
+
+test('it pauses and continues a connection', function () {
+    supervisor(600, 1);
+    $this->postJson('/mqtt-broadcast/api/connections/default/pause')->assertStatus(202);
+    $this->travel(5)->minutes();
+    $this->postJson('/mqtt-broadcast/api/connections/default/pause')->assertStatus(202);
+
+    $this->get('/mqtt-broadcast/api/connections')->assertJsonPath('data.0.paused_at', '2026-01-01T12:00:30+00:00');
+
+    $this->postJson('/mqtt-broadcast/api/connections/default/continue')->assertStatus(202);
+    $this->get('/mqtt-broadcast/api/connections')->assertJsonPath('data.0.paused_at', null);
+});
+
+test('it does not pause a connection that nothing listens to', function () {
+    $this->setMqttConfig('alerts', ['host' => 'alerts.test']);
+
+    $this->postJson('/mqtt-broadcast/api/connections/alerts/pause')->assertNotFound();
+});
+
+test('only dashboard users can pause', function () {
+    $this->app['env'] = 'production';
+
+    $this->postJson('/mqtt-broadcast/api/connections/default/pause')->assertForbidden();
+
+    // Rolling back the migrations asks for confirmation in production
+    $this->app['env'] = 'testing';
 });

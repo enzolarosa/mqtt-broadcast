@@ -7,6 +7,7 @@ namespace enzolarosa\MqttBroadcast\Repositories;
 use enzolarosa\MqttBroadcast\Models\BrokerProcess;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -72,6 +73,32 @@ class BrokerRepository
         $environment = config('mqtt-broadcast.env') ?? app()->environment();
 
         return (array) config("mqtt-broadcast.environments.{$environment}", []);
+    }
+
+    /**
+     * Pause a connection on every server, until it is continued.
+     */
+    public function pauseConnection(string $connection): void
+    {
+        DB::table('mqtt_paused_connections')->insertOrIgnore(['connection' => $connection, 'paused_at' => now()]);
+    }
+
+    public function continueConnection(string $connection): void
+    {
+        DB::table('mqtt_paused_connections')->where('connection', $connection)->delete();
+    }
+
+    public function isConnectionPaused(string $connection): bool
+    {
+        return DB::table('mqtt_paused_connections')->where('connection', $connection)->exists();
+    }
+
+    /**
+     * @return Collection<string, string> The time of the pause by connection
+     */
+    public function pausedConnections(): Collection
+    {
+        return DB::table('mqtt_paused_connections')->pluck('paused_at', 'connection');
     }
 
     /**

@@ -573,9 +573,12 @@ Slow listeners block a process. Extend `MqttListener` or implement `ShouldQueue`
 php artisan mqtt-broadcast:status    # exit code 0 running, 1 paused, 2 not running
 php artisan mqtt-broadcast:pause     # disconnect from the brokers, keep the process
 php artisan mqtt-broadcast:continue  # connect again
+
+php artisan mqtt-broadcast:pause backup     # pause one connection on every server
+php artisan mqtt-broadcast:continue backup
 ```
 
-`pause` and `continue` act on the supervisor of the machine where you run them. The broker keeps the messages that arrive during a pause only if the connection has a fixed `clientId`, `clean_session` is off and both sides use QoS 1 or 2. Other messages are lost.
+Without a connection, `pause` and `continue` act on the supervisor of the machine where you run them. With one they act on every server, also after a restart, and you can do the same in the dashboard. A paused connection can still publish. The broker keeps the messages that arrive during a pause only if the connection has a fixed `clientId`, `clean_session` is off and both sides use QoS 1 or 2. Other messages are lost.
 
 ### Alerts
 

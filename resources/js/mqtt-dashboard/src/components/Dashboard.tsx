@@ -80,7 +80,7 @@ export function Dashboard() {
                   <p className="mt-1 max-w-[75ch]">{status.detail} {outdated && error ? describeError(error) : ''}</p>
                   {!outdated && <Recovery connections={connections} />}
                 </div>
-                <ConnectionGraph connections={connections} start={data.meta.start} now={now} seenAt={outdated ? updatedAt : null} />
+                <ConnectionGraph connections={connections} start={data.meta.start} now={now} seenAt={outdated ? updatedAt : null} onChange={refetch} />
                 <LatestMessages />
                 <BusiestTopics />
                 <Process />

@@ -100,6 +100,8 @@ Sends alerts about lost connections, failed messages and silent topics. The pack
 
 Signal the master supervisor of this machine (`SIGUSR2` and `SIGCONT`). A paused supervisor disconnects from its brokers and keeps its heartbeat. Both return exit code 1 when no supervisor runs on this machine.
 
+With a `{connection}` argument they add or remove a row in `mqtt_paused_connections` instead. The processes of that connection read it every second on every server, so the pause also applies to processes that start later. A connection listens only when neither pause is active: `mqtt-broadcast:continue` does not end the pause of a single connection, but lists it. Both return exit code 1 for a connection that nothing listens to.
+
 ### mqtt-broadcast:terminate
 
 Gracefully terminates running supervisor processes:

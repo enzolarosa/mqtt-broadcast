@@ -23,6 +23,8 @@ export interface Connection {
   port: number | null;
   tls: boolean;
   state: ConnectionState;
+  /** Set while the connection is paused on every server */
+  paused_at: string | null;
   supervisors: Supervisor[];
   last_message_at: string | null;
   messages_last_minute: number;

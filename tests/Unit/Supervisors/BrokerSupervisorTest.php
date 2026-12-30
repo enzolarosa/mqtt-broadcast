@@ -264,6 +264,50 @@ class BrokerSupervisorTest extends TestCase
         $this->assertOutputContains('Connected successfully');
     }
 
+    public function test_it_follows_a_pause_of_the_connection(): void
+    {
+        $this->clientFactory->shouldNotReceive('create');
+        $this->repository->shouldReceive('isConnectionPaused')->with('mqtt-test')->andReturn(true, true, false);
+        $this->repository->shouldReceive('setWorking')->twice()->with('test-broker', false);
+        $this->repository->shouldReceive('setWorking')->once()->with('test-broker', true);
+
+        $supervisor = $this->createSupervisor();
+        $supervisor->checkConnectionPause();
+        $supervisor->checkConnectionPause();
+        $supervisor->monitor();
+
+        // The machine continues, the connection does not
+        $supervisor->continue();
+        $this->assertFalse($supervisor->isWorking());
+
+        $supervisor->checkConnectionPause();
+        $this->assertTrue($supervisor->isWorking());
+    }
+
+    public function test_the_end_of_a_connection_pause_keeps_the_pause_of_the_machine(): void
+    {
+        $this->repository->shouldReceive('isConnectionPaused')->andReturn(true, false);
+        $this->repository->shouldNotReceive('setWorking')->with('test-broker', true);
+
+        $supervisor = $this->createSupervisor();
+        $supervisor->pause();
+        $supervisor->checkConnectionPause();
+        $supervisor->checkConnectionPause();
+
+        $this->assertFalse($supervisor->isWorking());
+    }
+
+    public function test_a_failing_database_does_not_stop_the_messages(): void
+    {
+        $this->repository->shouldReceive('isConnectionPaused')->andThrow(new RuntimeException('Database is gone'));
+
+        $supervisor = $this->createSupervisor();
+        $supervisor->checkConnectionPause();
+
+        $this->assertTrue($supervisor->isWorking());
+        $this->assertOutputContains('Database is gone');
+    }
+
     public function test_terminate_disconnects_and_deletes_from_repository(): void
     {
         config(['mqtt-broadcast.connections.mqtt-test' => ['prefix' => '', 'qos' => 0]]);

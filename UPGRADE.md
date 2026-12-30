@@ -55,7 +55,7 @@ Logged messages are deleted after 24 hours and failed messages after 7 days. **T
 
 #### Run the migrations
 
-`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, a column to `mqtt_loggers`, a column to `mqtt_brokers` and the tables `mqtt_topics` and `mqtt_message_counts`. Run it before you start the new version.
+`php artisan migrate` adds indexes to `mqtt_loggers` and `mqtt_failed_jobs`, which can take a while on a large table, a column to `mqtt_loggers`, a column to `mqtt_brokers` and the tables `mqtt_topics`, `mqtt_message_counts` and `mqtt_paused_connections`. Run it before you start the new version.
 
 #### The dashboard counts messages without the log
 

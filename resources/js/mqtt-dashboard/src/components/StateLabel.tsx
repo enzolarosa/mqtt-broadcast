@@ -21,6 +21,7 @@ export function StateLabel({ connection, seenAt }: { connection: Connection; see
     <span className={`inline-flex items-center gap-1.5 font-semibold ${inTrouble(connection) ? 'text-trouble' : ''}`}>
       {seenAt === null && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
       {STATE_LABEL[connection.state]}{seenAt !== null && ` at ${at(seenAt)}`}
+      {seenAt === null && connection.state === 'paused' && connection.paused_at && ` since ${at(connection.paused_at)}`}
     </span>
   );
 }

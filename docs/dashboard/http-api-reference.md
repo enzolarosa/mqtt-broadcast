@@ -226,6 +226,7 @@ Lists every configured connection, and every other one that has a supervisor or 
       "port": 1883,
       "tls": false,
       "state": "running",
+      "paused_at": null,
       "supervisors": [
         {
           "name": "web-1-ab12",
@@ -265,6 +266,16 @@ Lists every configured connection, and every other one that has a supervisor or 
 | `publish_only` | Configured, but not listed for this environment |
 
 A connection with several supervisors has the state of the best one.
+
+`paused_at` is set while the connection is paused on every server. `state` follows within about a second. A `paused` connection without `paused_at` was paused on its machine with `mqtt-broadcast:pause`.
+
+#### `POST /api/connections/{name}/pause`
+
+Pauses the connection on every server until it is continued. Returns 202, or 404 when nothing listens to the connection.
+
+#### `POST /api/connections/{name}/continue`
+
+Ends the pause. Returns 202.
 
 ---
 

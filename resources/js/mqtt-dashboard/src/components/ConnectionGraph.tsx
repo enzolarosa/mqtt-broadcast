@@ -1,6 +1,8 @@
 import { useState, type PointerEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { ConfirmDialog } from './ConfirmDialog';
 import { StateLabel } from './StateLabel';
+import { dashboardApi, describeError } from '@/lib/api';
 import { STATE_LABEL, inTrouble, lastHeartbeat, plural } from '@/lib/health';
 import { ago, at, since } from '@/lib/time';
 import { link } from '@/hooks/useRoute';
@@ -30,9 +32,10 @@ interface ConnectionGraphProps {
   now: number;
   /** When the server was last reached, if it no longer answers. */
   seenAt: number | null;
+  onChange: () => Promise<void>;
 }
 
-export function ConnectionGraph({ connections, start, now, seenAt }: ConnectionGraphProps) {
+export function ConnectionGraph({ connections, start, now, seenAt, onChange }: ConnectionGraphProps) {
   const [minute, setMinute] = useState<number | null>(null);
   const axis = { start: Date.parse(start), end: Date.parse(start) + 61 * MINUTE };
   const compact = connections.length > 6;
@@ -76,6 +79,7 @@ export function ConnectionGraph({ connections, start, now, seenAt }: ConnectionG
             seenAt={seenAt}
             minute={minute}
             compact={compact}
+            onChange={onChange}
           />
         ))}
       </ul>
@@ -91,9 +95,10 @@ interface LaneProps {
   seenAt: number | null;
   minute: number | null;
   compact: boolean;
+  onChange: () => Promise<void>;
 }
 
-function Lane({ connection, color, axis, now, seenAt, minute, compact }: LaneProps) {
+function Lane({ connection, color, axis, now, seenAt, minute, compact, onChange }: LaneProps) {
   const peak = Math.max(...connection.messages_per_minute, 0);
 
   return (
@@ -127,8 +132,64 @@ function Lane({ connection, color, axis, now, seenAt, minute, compact }: LanePro
           </a>
         )}
         <Servers supervisors={connection.supervisors} now={now} seenAt={seenAt} />
+        {seenAt === null && connection.state !== 'publish_only' && <PauseButton connection={connection} onChange={onChange} />}
       </div>
     </li>
+  );
+}
+
+/** The supervisors look for a pause every second. */
+const PAUSE_TAKES = 2500;
+
+function PauseButton({ connection: { name, state, paused_at }, onChange }: { connection: Connection; onChange: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  const run = async (action: (name: string) => Promise<void>, doing: string, failure: string) => {
+    setBusy(doing);
+    setError('');
+    try {
+      await action(name);
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_TAKES));
+    } catch (err) {
+      setError(`${failure} ${describeError(err)}`);
+    }
+    await onChange();
+    setBusy(null);
+  };
+
+  if (!busy && state === 'paused' && !paused_at) {
+    return <p className="text-muted">Paused on its server. Run <code className="font-mono text-sm">php artisan mqtt-broadcast:continue</code> there.</p>;
+  }
+
+  return (
+    <div>
+      <button
+        className="text-link tap aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:no-underline"
+        aria-disabled={busy !== null}
+        aria-label={busy ? undefined : `${paused_at ? 'Continue' : 'Pause'} ${name}`}
+        onClick={() => {
+          if (busy) return;
+          if (paused_at) run(dashboardApi.continueConnection, 'Continuing', `${name} is still paused.`);
+          else setAsking(true);
+        }}
+      >
+        {busy ?? (paused_at ? 'Continue' : 'Pause')}
+      </button>
+      <p role="alert" className="text-trouble">{error}</p>
+      {asking && (
+        <ConfirmDialog
+          title={`Pause ${name}?`}
+          action={`Pause ${name}`}
+          onClose={() => setAsking(false)}
+          onConfirm={() => run(dashboardApi.pauseConnection, 'Pausing', `${name} was not paused.`)}
+        >
+          <p>Every server disconnects from this broker until you continue, even after a restart. Your application can still publish.</p>
+          <p className="mt-2">Messages that arrive during the pause are lost, unless the broker keeps them for a fixed client ID.</p>
+        </ConfirmDialog>
+      )}
+    </div>
   );
 }
 
@@ -179,7 +240,7 @@ function Rules({ axis, every, width, className }: { axis: Axis; every: number; w
   );
 }
 
-function Plot({ connection, color, axis, minute, compact }: Omit<LaneProps, 'now' | 'seenAt'>) {
+function Plot({ connection, color, axis, minute, compact }: Omit<LaneProps, 'now' | 'seenAt' | 'onChange'>) {
   const counts = connection.messages_per_minute;
   const peak = Math.max(...counts, 1);
   const x = (index: number) => ((index + 0.5) / 61) * 100;
