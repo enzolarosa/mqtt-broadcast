@@ -250,9 +250,11 @@ You can go straight to 4.0. Read the sections above as well, and change these th
 - **Listeners**: `processMessage()` in your `MqttListener` classes needs the return type `: void`. Without it PHP stops with a fatal error.
 - **Default connection**: a listener without `$handleBroker` listened to `local`, and now listens to `default`. Add `protected string $handleBroker = 'local';`, or it stops without an error.
 - **Command**: `mqtt-broadcast {broker}` is now one `mqtt-broadcast` for all connections. Replace the entries in Supervisor or systemd by a single one.
-- **Environments**: list the connections of each environment, for example `'environments' => ['production' => ['local', 'remote']]`. Without this only `default` runs.
+- **Environments**: list the connections of each environment, for example `'environments' => ['production' => ['local', 'remote']]`. The keys are the values of `APP_ENV` that you use. Without this only `default` runs.
 - **Credentials**: rename `user` to `username`. Version 1 never sent the username and password, so make sure that they are correct.
-- **Tables**: `mqtt_loggers` now has a migration in the package. If your application created this table itself, try the migrations on a copy of your database first.
+- **Tables**: the package now creates `mqtt_loggers`, and keeps the table if your application already has it. Try the migrations on a copy of your database first.
+- **Listeners start to work**: the last 1.x versions never called your `MqttListener` classes. Check what they do before you deploy, because they now run for every message.
+- **Helper**: the package defines a global `mqttMessage()`, which replaces a function with the same name in your application. Rename yours.
 
 ---
 
