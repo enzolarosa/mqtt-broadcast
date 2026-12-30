@@ -44,6 +44,14 @@ export const dashboardApi = {
   getConnections: async (): Promise<ConnectionsResponse> =>
     (await api.get<ConnectionsResponse>('/connections')).data,
 
+  pauseConnection: async (name: string): Promise<void> => {
+    await api.post(`/connections/${encodeURIComponent(name)}/pause`);
+  },
+
+  continueConnection: async (name: string): Promise<void> => {
+    await api.post(`/connections/${encodeURIComponent(name)}/continue`);
+  },
+
   getStats: async (): Promise<DashboardStats> =>
     (await api.get<{ data: DashboardStats }>('/stats')).data.data,
 

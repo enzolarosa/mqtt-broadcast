@@ -33,6 +33,10 @@ Route::prefix('api')->group(function () {
     // Connections with their supervisors, messages and failures
     Route::get('/connections', [enzolarosa\MqttBroadcast\Http\Controllers\ConnectionController::class, 'index'])
         ->name('mqtt-broadcast.connections.index');
+    Route::post('/connections/{name}/pause', [enzolarosa\MqttBroadcast\Http\Controllers\ConnectionController::class, 'pause'])
+        ->name('mqtt-broadcast.connections.pause');
+    Route::post('/connections/{name}/continue', [enzolarosa\MqttBroadcast\Http\Controllers\ConnectionController::class, 'continue'])
+        ->name('mqtt-broadcast.connections.continue');
 
     // Brokers management
     Route::get('/brokers', [enzolarosa\MqttBroadcast\Http\Controllers\BrokerController::class, 'index'])

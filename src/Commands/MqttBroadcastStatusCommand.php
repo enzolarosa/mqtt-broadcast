@@ -33,7 +33,7 @@ class MqttBroadcastStatusCommand extends Command
         }
 
         if ($states->contains('paused')) {
-            $this->components->warn('MQTT Broadcast is paused.');
+            $this->components->warn('Paused: '.$states->filter(fn (string $state) => $state === 'paused')->keys()->implode(', '));
 
             return 1;
         }

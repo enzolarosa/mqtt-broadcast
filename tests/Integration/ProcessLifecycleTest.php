@@ -247,3 +247,24 @@ test('pause keeps the process alive without a connection, and continue connects 
     expect(waitUntil(fn () => $connections() === 2))->toBeTrue("Process did not connect again. Output:\n{$output}")
         ->and(BrokerProcess::sole()->working)->toBeTrue();
 });
+
+test('a paused connection stays paused after a restart, on all of its processes', function () {
+    $environment = ['MQTT_PROCESSES' => '2'];
+    $paused = fn (): bool => BrokerProcess::count() === 2 && BrokerProcess::all()->every(fn (BrokerProcess $process) => $process->state() === 'paused');
+
+    $first = startMqttBroadcast($this, env: $environment);
+    expect(waitUntil(fn () => BrokerProcess::all()->filter(fn (BrokerProcess $process) => $process->state() === 'running')->count() === 2))->toBeTrue();
+
+    config(['mqtt-broadcast.env' => 'production']);
+    $this->artisan('mqtt-broadcast:pause default')->assertExitCode(0);
+    expect(waitUntil($paused))->toBeTrue();
+
+    proc_terminate($first['handle'], SIGTERM);
+    waitForExit($first);
+    $second = startMqttBroadcast($this, env: $environment);
+    expect(waitUntil($paused))->toBeTrue()
+        ->and(stream_get_contents($second['output']))->not->toContain('Connecting to broker');
+
+    $this->artisan('mqtt-broadcast:continue default')->assertExitCode(0);
+    expect(waitUntil(fn () => BrokerProcess::all()->every(fn (BrokerProcess $process) => $process->state() === 'running')))->toBeTrue();
+});
