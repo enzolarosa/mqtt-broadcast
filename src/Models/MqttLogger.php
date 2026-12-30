@@ -8,6 +8,9 @@ use enzolarosa\MqttBroadcast\Models\Concerns\HasExternalId;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property bool $published Sent by this application, instead of received
+ */
 class MqttLogger extends Model
 {
     use HasExternalId;
@@ -17,10 +20,12 @@ class MqttLogger extends Model
         'broker',
         'topic',
         'message',
+        'published',
     ];
 
     protected $casts = [
         'message' => 'json',
+        'published' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

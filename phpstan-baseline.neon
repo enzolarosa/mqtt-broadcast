@@ -355,12 +355,6 @@ parameters:
 			path: src/Http/Controllers/MessageLogController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: src/Http/Controllers/MessageLogController.php
-
-		-
 			message: '#^Parameter \#1 \$string of function mb_strcut expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
@@ -369,18 +363,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$string of function mb_strlen expects string, string\|false given\.$#'
 			identifier: argument.type
-			count: 1
-			path: src/Http/Controllers/MessageLogController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,enzolarosa\\MqttBroadcast\\Models\\MqttLogger\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: src/Http/Controllers/MessageLogController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
 			count: 1
 			path: src/Http/Controllers/MessageLogController.php
 

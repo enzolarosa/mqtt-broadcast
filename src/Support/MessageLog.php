@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Collects received messages and stores them together, which is many times faster than one by one.
+ * Collects messages and stores them together, which is many times faster than one by one.
  */
 class MessageLog
 {
@@ -22,7 +22,7 @@ class MessageLog
 
     protected int $bytes = 0;
 
-    public function add(string $connection, string $topic, string $message): void
+    public function add(string $connection, string $topic, string $message, bool $published = false): void
     {
         // JSON is stored as it is. Other text becomes a JSON string, encoded first when it is binary
         if (! json_validate($message)) {
@@ -34,6 +34,7 @@ class MessageLog
             'broker' => $connection,
             'topic' => mb_substr($topic, 0, 255),
             'message' => $message,
+            'published' => $published,
             'created_at' => $now = now()->toDateTimeString(),
             'updated_at' => $now,
         ];
@@ -57,7 +58,7 @@ class MessageLog
         try {
             MqttLogger::query()->insert($rows);
         } catch (Throwable $e) {
-            // Receiving messages matters more than logging them
+            // Receiving and publishing messages matters more than logging them
             report($e);
         }
     }

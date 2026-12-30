@@ -52,9 +52,15 @@ export interface MessageLog {
   id: number;
   broker: string;
   topic: string;
+  direction: 'received' | 'published';
   message: string | null;
   message_preview: string | null;
   created_at: string;
+}
+
+export interface MessagePage {
+  data: MessageLog[];
+  meta: { next_cursor?: string | null };
 }
 
 export interface FailedJob {

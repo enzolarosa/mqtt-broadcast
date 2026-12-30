@@ -7,6 +7,7 @@ use enzolarosa\MqttBroadcast\Facades\MqttBroadcast;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\Jobs\MqttMessageJob;
 use enzolarosa\MqttBroadcast\Models\FailedMqttJob;
+use enzolarosa\MqttBroadcast\Models\MqttLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use PhpMqtt\Client\MqttClient;
@@ -105,4 +106,28 @@ test('a failed retry updates the failed job instead of adding another', function
         ->and($failed->fresh()->retried_at)->toBeNull()
         ->and($failed->fresh()->retry_count)->toBe(1)
         ->and($failed->fresh()->exception)->toContain('Still down');
+});
+
+test('a delivered message is stored in the log with its full topic', function () {
+    config(['mqtt-broadcast.logs.enable' => true, 'mqtt-broadcast.connections.default.prefix' => 'plant/']);
+    $this->client->shouldReceive('publish')->once();
+
+    MqttBroadcast::publishSync('test/topic', ['value' => 1]);
+
+    $log = MqttLogger::sole();
+    expect($log->topic)->toBe('plant/test/topic')
+        ->and($log->message)->toBe(['value' => 1])
+        ->and($log->published)->toBeTrue();
+});
+
+test('a message is not stored when the log is off or the delivery fails', function () {
+    config(['mqtt-broadcast.logs.enable' => false]);
+    $this->client->shouldReceive('publish')->once();
+    MqttBroadcast::publishSync('test/topic', 'hello');
+
+    config(['mqtt-broadcast.logs.enable' => true]);
+    $this->client->shouldReceive('publish')->once()->andThrow(new RuntimeException('Connection lost'));
+    expect(fn () => MqttBroadcast::publishSync('test/topic', 'hello'))->toThrow(RuntimeException::class);
+
+    expect(MqttLogger::count())->toBe(0);
 });

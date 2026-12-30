@@ -32,7 +32,7 @@ MQTT Broadcast includes a **beautiful real-time monitoring dashboard** built wit
 **Features:**
 - 🖥️ **Connections** - The last hour of every connection on one time axis, and when it stopped
 - 📈 **Busiest Topics** - The topics with the most messages in the last 24 hours
-- 📝 **Messages** - Received messages, filtered by connection and topic (needs `MQTT_LOG_ENABLE=true`)
+- 📝 **Messages** - Received and published messages, filtered by connection, topic, direction and time (needs `MQTT_LOG_ENABLE=true`)
 - ⚠️ **Failed Messages** - Retry or delete messages that could not be published
 - 💾 **Servers and Processes** - Uptime and memory of every process, and pending jobs
 - 📱 **Phones and Dark Mode** - Every action works on a small screen, in both themes
@@ -520,6 +520,8 @@ Enable database logging:
 ],
 ```
 
+The log contains the messages that your application receives and those that it publishes (`published` is `true`). A message that you publish on a connection that you also listen to is stored twice: once when it is sent, once when the broker delivers it.
+
 Messages are deleted after 24 hours and failed messages after 7 days. Change this with `MQTT_TRIM_MESSAGES` and `MQTT_TRIM_FAILED`, in hours. `0` keeps them forever.
 
 The dashboard counts messages without the log. The counts are deleted after 8 days (`MQTT_TRIM_COUNTS`).
@@ -531,6 +533,7 @@ use enzolarosa\MqttBroadcast\Models\MqttLogger;
 
 $recentMessages = MqttLogger::latest()->limit(100)->get();
 $sensorData = MqttLogger::where('topic', 'like', 'sensors/%')->get();
+$sentMessages = MqttLogger::where('published', true)->latest()->get();
 ```
 
 ## Scaling

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dashboardApi, type Filters } from '@/lib/api';
+import { dashboardApi, type Filters, type MessageFilters } from '@/lib/api';
 import { usePolling } from './usePolling';
 
 export const useConnections = () => usePolling('connections', dashboardApi.getConnections);
@@ -9,7 +9,7 @@ export const useStats = () => usePolling('stats', dashboardApi.getStats);
 /** The supervisors save these counts once a minute. */
 export const useTopics = () => usePolling('topics', dashboardApi.getTopics, true, 60_000);
 
-export const useMessages = (filters: Filters, enabled: boolean = true) =>
+export const useMessages = (filters: MessageFilters, enabled: boolean = true) =>
   usePolling(JSON.stringify(filters), () => dashboardApi.getMessages(filters), enabled);
 
 export const useFailedJobs = (filters: Filters) =>

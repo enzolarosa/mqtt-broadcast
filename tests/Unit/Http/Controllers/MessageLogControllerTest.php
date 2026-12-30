@@ -241,3 +241,54 @@ test('received payloads of any type can be listed and shown', function (string $
     'text' => ['hello', 'hello', false],
     'long multibyte text' => ['a'.str_repeat('è', 100), 'a'.str_repeat('è', 100), false],
 ]);
+
+test('older messages are on the next page, also while new ones arrive', function () {
+    config(['mqtt-broadcast.logs.enable' => true]);
+    $log = new MessageLog;
+    foreach (range(1, 5) as $i) {
+        $log->add('default', "topic/{$i}", 'x');
+    }
+    $log->flush();
+
+    $first = $this->getJson('/mqtt-broadcast/api/messages?limit=2')->assertOk();
+    $log->add('default', 'topic/6', 'x');
+    $log->flush();
+    $second = $this->getJson('/mqtt-broadcast/api/messages?limit=2&cursor='.$first->json('meta.next_cursor'))->assertOk();
+    $third = $this->getJson('/mqtt-broadcast/api/messages?limit=2&cursor='.$second->json('meta.next_cursor'))->assertOk();
+
+    expect($first->json('data.*.topic'))->toBe(['topic/5', 'topic/4'])
+        ->and($second->json('data.*.topic'))->toBe(['topic/3', 'topic/2'])
+        ->and($third->json('data.*.topic'))->toBe(['topic/1'])
+        ->and($third->json('meta.next_cursor'))->toBeNull();
+});
+
+test('messages endpoint filters by time in any timezone', function () {
+    config(['mqtt-broadcast.logs.enable' => true, 'app.timezone' => 'Europe/Rome']);
+    foreach (['09:59:59', '10:00:00', '11:00:00', '11:00:01'] as $time) {
+        MqttLogger::forceCreate(['broker' => 'default', 'topic' => $time, 'message' => 'x', 'created_at' => "2026-12-30 {$time}"]);
+    }
+
+    $this->getJson('/mqtt-broadcast/api/messages?from=2026-12-30T09:00:00Z&to=2026-12-30T10:00:00Z')
+        ->assertOk()
+        ->assertJsonPath('data.*.topic', ['11:00:00', '10:00:00']);
+});
+
+test('messages endpoint filters by direction', function () {
+    config(['mqtt-broadcast.logs.enable' => true]);
+    $log = new MessageLog;
+    $log->add('default', 'in', 'x');
+    $log->add('default', 'out', 'x', published: true);
+    $log->flush();
+
+    $this->getJson('/mqtt-broadcast/api/messages')->assertJsonCount(2, 'data');
+    $this->getJson('/mqtt-broadcast/api/messages?direction=received')->assertJsonPath('data.*.topic', ['in']);
+    $this->getJson('/mqtt-broadcast/api/messages?direction=published')
+        ->assertJsonPath('data.*.topic', ['out'])
+        ->assertJsonPath('data.0.direction', 'published');
+});
+
+test('messages endpoint rejects wrong filters', function (string $query) {
+    config(['mqtt-broadcast.logs.enable' => true]);
+
+    $this->getJson("/mqtt-broadcast/api/messages?{$query}")->assertUnprocessable();
+})->with(['from=yesterdayish', 'to=99', 'direction=sideways']);

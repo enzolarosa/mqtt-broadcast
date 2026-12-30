@@ -79,7 +79,7 @@ test('it receives a binary message', function () {
     $supervisor->terminate();
 
     expect($this->received === ["\x00\xff\xfe"])->toBeTrue()
-        ->and(MqttLogger::sole()->message)->toBe('base64:'.base64_encode("\x00\xff\xfe"));
+        ->and(MqttLogger::where('published', false)->sole()->message)->toBe('base64:'.base64_encode("\x00\xff\xfe"));
 });
 
 test('it receives the messages sent while it was offline', function () {
@@ -121,7 +121,7 @@ test('two processes share the messages, and every message is logged', function (
     expect($this->received)->toHaveCount(20)
         ->and(array_unique($this->received))->toHaveCount(20)
         ->and($byFirst)->toBeGreaterThan(0)->toBeLessThan(20)
-        ->and(MqttLogger::count())->toBe(20);
+        ->and(MqttLogger::where('published', false)->count())->toBe(20);
 });
 
 test('it stops on a signal, after the received messages are stored', function () {
@@ -142,7 +142,7 @@ test('it stops on a signal, after the received messages are stored', function ()
     }
 
     expect($this->received)->toBe(['last'])
-        ->and(MqttLogger::sole()->message)->toBe('last')
+        ->and(MqttLogger::where('published', false)->sole()->message)->toBe('last')
         ->and(app(BrokerRepository::class)->all())->toBeEmpty();
 });
 

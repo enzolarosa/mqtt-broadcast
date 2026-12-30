@@ -1,7 +1,7 @@
-import { useDeferredValue, useEffect, useState } from 'react';
-import { ChevronRight, Pause, Play } from 'lucide-react';
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Pause, Play } from 'lucide-react';
 import { Loading, LoadError } from './Notice';
-import { describeError, type Filters } from '@/lib/api';
+import { describeError, type MessageFilters } from '@/lib/api';
 import { plural } from '@/lib/health';
 import { atSecond } from '@/lib/time';
 import { useMessages, useTopics } from '@/hooks/useDashboard';
@@ -12,17 +12,50 @@ function LoggingOff() {
     <div className="max-w-[65ch] border-t py-6">
       <p className="font-semibold">Message logging is off</p>
       <p className="mt-1">
-        Messages are received, counted and dispatched to your application, but their contents are not stored, so they cannot be shown here.
+        Messages are received, counted and dispatched to your application, but the contents of received and published messages are not stored, so they cannot be shown here.
         To store them, set <code className="font-mono text-sm">MQTT_LOG_ENABLE=true</code> and restart <code className="font-mono text-sm">php artisan mqtt-broadcast</code>.
       </p>
     </div>
   );
 }
 
-function MessageList({ filters, live = true }: { filters: Filters; live?: boolean }) {
+function MessageList({ filters, live = true, paged = false }: { filters: MessageFilters; live?: boolean; paged?: boolean }) {
+  // Where each older page starts. Empty on the first page, the only one that updates
+  const [cursors, setCursors] = useState<string[]>([]);
+  const top = useRef<HTMLDivElement>(null);
+  const { limit, ...conditions } = filters;
+
+  const show = (next: string[]) => {
+    setCursors(next);
+    top.current?.focus();
+  };
+
+  return (
+    <div ref={top} tabIndex={-1} className="outline-none">
+      <MessagePage
+        key={cursors.at(-1)}
+        filters={{ ...filters, cursor: cursors.at(-1) }}
+        filtered={Object.values(conditions).some(Boolean)}
+        live={live && cursors.length === 0}
+        footer={(next) => paged && (cursors.length > 0 || next) && (
+          <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 border-t pt-4">
+            <button className="button" disabled={cursors.length === 0} onClick={() => show(cursors.slice(0, -1))}>Newer</button>
+            <button className="button" disabled={!next} onClick={() => next && show([...cursors, next])}>Older</button>
+            {cursors.length > 0 && <button className="button" onClick={() => show([])}>Back to the latest</button>}
+            <span className="text-muted">Page {cursors.length + 1}{cursors.length > 0 && '. New messages appear on page 1.'}</span>
+          </nav>
+        )}
+      />
+    </div>
+  );
+}
+
+function MessagePage({ filters, filtered, live, footer }: { filters: MessageFilters; filtered: boolean; live: boolean; footer: (next: string | null | undefined) => ReactNode }) {
   const [open, setOpen] = useState<number[]>([]);
   // New messages would push an open one off the list
-  const { data: messages, error, refetch } = useMessages(filters, live && open.length === 0);
+  const { data: page, error, refetch } = useMessages(filters, live && open.length === 0);
+
+  const messages = page?.data;
 
   // A refresh that was under way can remove an open message, which then never reports that it closed
   useEffect(() => {
@@ -36,7 +69,7 @@ function MessageList({ filters, live = true }: { filters: Filters; live?: boolea
   if (messages.length === 0) {
     return (
       <p className="border-t py-6">
-        {filters.broker || filters.topic ? 'No stored message matches this filter.' : 'No messages stored yet. They appear here as they arrive.'}
+        {filtered ? 'No stored message matches this filter.' : 'No messages stored yet. They appear here as they arrive.'}
       </p>
     );
   }
@@ -53,11 +86,12 @@ function MessageList({ filters, live = true }: { filters: Filters; live?: boolea
           >
             <summary className="flex min-h-11 cursor-pointer list-none gap-x-2 py-2.5 hover:bg-raised [&::-webkit-details-marker]:hidden">
               <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden="true" />
-              <span className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-4 md:grid-cols-[6rem_9rem_minmax(0,1fr)_minmax(0,1fr)]">
+              <span className="grid min-w-0 flex-1 grid-cols-[auto_auto_1fr] gap-x-4 md:grid-cols-[8.5rem_7rem_9rem_minmax(0,1fr)_minmax(0,1fr)]">
               <time dateTime={message.created_at}>{atSecond(message.created_at)}</time>
+              <Direction value={message.direction} />
               <span className="truncate text-muted">{message.broker}</span>
-              <span className="col-span-2 font-semibold md:col-span-1" style={{ overflowWrap: 'anywhere' }}>{message.topic}</span>
-              <span className="col-span-2 truncate font-mono text-sm text-muted md:col-span-1 md:pt-0.5">{message.message_preview}</span>
+              <span className="col-span-3 font-semibold md:col-span-1" style={{ overflowWrap: 'anywhere' }}>{message.topic}</span>
+              <span className="col-span-3 truncate font-mono text-sm text-muted md:col-span-1 md:pt-0.5">{message.message_preview}</span>
               </span>
             </summary>
             <pre className="payload mb-3">{message.message}</pre>
@@ -65,7 +99,19 @@ function MessageList({ filters, live = true }: { filters: Filters; live?: boolea
         </li>
       ))}
     </ul>
+    {footer(page?.meta.next_cursor)}
     </>
+  );
+}
+
+function Direction({ value }: { value: 'received' | 'published' }) {
+  const Icon = value === 'published' ? ArrowUpRight : ArrowDownLeft;
+
+  return (
+    <span className="flex items-center gap-1.5">
+      <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+      {value === 'published' ? 'Published' : 'Received'}
+    </span>
   );
 }
 
@@ -76,7 +122,7 @@ export function LatestMessages() {
         <h2 className="text-xl font-bold">Latest messages received</h2>
         {window.mqttBroadcast.loggingEnabled && <a className="text-link tap" href={link('messages')}>All messages</a>}
       </div>
-      {window.mqttBroadcast.loggingEnabled ? <MessageList filters={{ limit: 8 }} /> : <LoggingOff />}
+      {window.mqttBroadcast.loggingEnabled ? <MessageList filters={{ direction: 'received', limit: 8 }} /> : <LoggingOff />}
     </section>
   );
 }
@@ -103,26 +149,53 @@ export function BusiestTopics() {
 
 export function Messages({ connection, connections }: { connection: string; connections: string[] }) {
   const [topic, setTopic] = useState('');
+  const [direction, setDirection] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [live, setLive] = useState(true);
   const search = useDeferredValue(topic);
+  const filters = {
+    broker: connection || undefined,
+    topic: search || undefined,
+    direction: direction || undefined,
+    from: from ? new Date(from).toISOString() : undefined,
+    // The field has no seconds: include the whole minute
+    to: to ? new Date(Date.parse(to) + 59_000).toISOString() : undefined,
+  };
 
   return (
     <>
-      <h1 className="text-[1.75rem] font-bold leading-tight">Messages received</h1>
+      <h1 className="text-[1.75rem] font-bold leading-tight">Messages</h1>
       {!window.mqttBroadcast.loggingEnabled ? <div className="mt-6"><LoggingOff /></div> : (
         <>
           <div className="my-6 flex flex-wrap items-end gap-3">
             <ConnectionFilter view="messages" value={connection} names={connections} />
+            <label className="flex flex-col text-sm text-muted">
+              Direction
+              <select className="field text-base" value={direction} onChange={(event) => setDirection(event.target.value)}>
+                <option value="">Both</option>
+                <option value="received">Received</option>
+                <option value="published">Published</option>
+              </select>
+            </label>
             <label className="flex min-w-0 flex-1 basis-56 flex-col text-sm text-muted md:max-w-sm">
               Topic contains
               <input className="field text-base" type="search" value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="sensors/temperature" />
+            </label>
+            <label className="flex flex-col text-sm text-muted">
+              From
+              <input className="field text-base" type="datetime-local" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
+            </label>
+            <label className="flex flex-col text-sm text-muted">
+              To
+              <input className="field text-base" type="datetime-local" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
             </label>
             <button className="button" onClick={() => setLive(!live)}>
               {live ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
               {live ? 'Pause updates' : 'Resume updates'}
             </button>
           </div>
-          <MessageList key={`${connection} ${search}`} filters={{ broker: connection || undefined, topic: search || undefined, limit: 50 }} live={live} />
+          <MessageList key={JSON.stringify(filters)} filters={{ ...filters, limit: 50 }} live={live} paged />
         </>
       )}
     </>
