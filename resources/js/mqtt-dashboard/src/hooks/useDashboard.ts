@@ -7,7 +7,7 @@ export const useConnections = () => usePolling('connections', dashboardApi.getCo
 export const useStats = () => usePolling('stats', dashboardApi.getStats);
 
 /** The supervisors save these counts once a minute. */
-export const useTopics = () => usePolling('topics', dashboardApi.getTopics, true, 60_000);
+export const useBusiestTopics = (hidden: string[]) => usePolling(JSON.stringify(hidden), dashboardApi.getTopics, true, 60_000);
 
 export const useMessages = (filters: MessageFilters, enabled: boolean = true) =>
   usePolling(JSON.stringify(filters), () => dashboardApi.getMessages(filters), enabled);

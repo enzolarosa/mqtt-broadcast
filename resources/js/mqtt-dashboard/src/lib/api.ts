@@ -4,6 +4,7 @@ import type {
   DashboardStats,
   FailedJob,
   FailedJobDetails,
+  FollowedTopic,
   MessagePage,
   TopicCount,
 } from '@/types';
@@ -38,6 +39,7 @@ export interface MessageFilters extends Filters {
   from?: string;
   to?: string;
   cursor?: string;
+  without_hidden?: 1;
 }
 
 export const dashboardApi = {
@@ -56,7 +58,29 @@ export const dashboardApi = {
     (await api.get<{ data: DashboardStats }>('/stats')).data.data,
 
   getTopics: async (): Promise<TopicCount[]> =>
-    (await api.get<{ data: TopicCount[] }>('/topics')).data.data,
+    (await api.get<{ data: TopicCount[] }>('/topics', { params: { without_hidden: 1 } })).data.data,
+
+  getFollowedTopics: async (): Promise<FollowedTopic[]> =>
+    (await api.get<{ data: FollowedTopic[] }>('/followed-topics')).data.data,
+
+  followTopic: async (connection: string, topic: string): Promise<void> => {
+    await api.post('/followed-topics', { connection, topic });
+  },
+
+  unfollowTopic: async (connection: string, topic: string): Promise<void> => {
+    await api.delete('/followed-topics', { params: { connection, topic } });
+  },
+
+  getHiddenTopics: async (): Promise<string[]> =>
+    (await api.get<{ data: string[] }>('/hidden-topics')).data.data,
+
+  hideTopics: async (filter: string): Promise<void> => {
+    await api.post('/hidden-topics', { filter });
+  },
+
+  showTopics: async (filter: string): Promise<void> => {
+    await api.delete('/hidden-topics', { params: { filter } });
+  },
 
   getMessages: async (params: MessageFilters): Promise<MessagePage> =>
     (await api.get<MessagePage>('/messages', { params })).data,
@@ -89,6 +113,7 @@ export function describeError(error: unknown): string {
   if (status === 419) return 'Your session has expired. Reload the page and try again.';
   if (status === 403) return 'You no longer have access to this dashboard. Sign in again.';
   if (status === 404) return 'It no longer exists. It was probably delivered or deleted already.';
+  if (status === 422) return 'Use + for one level, or # at the end for all levels below. They cannot be combined.';
   if (status) return `The server answered with error ${status}. Check the Laravel log.`;
 
   return 'The server cannot be reached.';

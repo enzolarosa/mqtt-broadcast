@@ -4,7 +4,8 @@ import { Loading, LoadError } from './Notice';
 import { describeError, type MessageFilters } from '@/lib/api';
 import { plural } from '@/lib/health';
 import { atSecond } from '@/lib/time';
-import { useMessages, useTopics } from '@/hooks/useDashboard';
+import { HiddenTopics, TopicActions, useTopics } from './Topics';
+import { useBusiestTopics, useMessages } from '@/hooks/useDashboard';
 import { link } from '@/hooks/useRoute';
 
 function LoggingOff() {
@@ -23,7 +24,7 @@ function MessageList({ filters, live = true, paged = false }: { filters: Message
   // Where each older page starts. Empty on the first page, the only one that updates
   const [cursors, setCursors] = useState<string[]>([]);
   const top = useRef<HTMLDivElement>(null);
-  const { limit, ...conditions } = filters;
+  const { limit, without_hidden, ...conditions } = filters;
 
   const show = (next: string[]) => {
     setCursors(next);
@@ -52,6 +53,7 @@ function MessageList({ filters, live = true, paged = false }: { filters: Message
 
 function MessagePage({ filters, filtered, live, footer }: { filters: MessageFilters; filtered: boolean; live: boolean; footer: (next: string | null | undefined) => ReactNode }) {
   const [open, setOpen] = useState<number[]>([]);
+  const { hidden } = useTopics();
   // New messages would push an open one off the list
   const { data: page, error, refetch } = useMessages(filters, live && open.length === 0);
 
@@ -69,7 +71,7 @@ function MessagePage({ filters, filtered, live, footer }: { filters: MessageFilt
   if (messages.length === 0) {
     return (
       <p className="border-t py-6">
-        {filtered ? 'No stored message matches this filter.' : 'No messages stored yet. They appear here as they arrive.'}
+        {filtered ? 'No stored message matches this filter.' : filters.without_hidden && hidden.length > 0 ? 'No messages to show. Hidden topics are left out.' : 'No messages stored yet. They appear here as they arrive.'}
       </p>
     );
   }
@@ -94,7 +96,8 @@ function MessagePage({ filters, filtered, live, footer }: { filters: MessageFilt
               <span className="col-span-3 truncate font-mono text-sm text-muted md:col-span-1 md:pt-0.5">{message.message_preview}</span>
               </span>
             </summary>
-            <pre className="payload mb-3">{message.message}</pre>
+            <pre className="payload">{message.message}</pre>
+            <div className="flex pb-3 pt-2"><TopicActions connection={message.broker} topic={message.topic} /></div>
           </details>
         </li>
       ))}
@@ -108,7 +111,7 @@ function Direction({ value }: { value: 'received' | 'published' }) {
   const Icon = value === 'published' ? ArrowUpRight : ArrowDownLeft;
 
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex items-center gap-1.5 self-start">
       <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
       {value === 'published' ? 'Published' : 'Received'}
     </span>
@@ -116,19 +119,22 @@ function Direction({ value }: { value: 'received' | 'published' }) {
 }
 
 export function LatestMessages() {
+  const { hidden } = useTopics();
+
   return (
     <section className="mt-12">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6">
         <h2 className="text-xl font-bold">Latest messages received</h2>
         {window.mqttBroadcast.loggingEnabled && <a className="text-link tap" href={link('messages')}>All messages</a>}
       </div>
-      {window.mqttBroadcast.loggingEnabled ? <MessageList filters={{ direction: 'received', limit: 8 }} /> : <LoggingOff />}
+      {window.mqttBroadcast.loggingEnabled ? <MessageList key={hidden.join()} filters={{ direction: 'received', limit: 8, without_hidden: 1 }} /> : <LoggingOff />}
     </section>
   );
 }
 
 export function BusiestTopics() {
-  const { data: topics } = useTopics();
+  const { hidden } = useTopics();
+  const { data: topics } = useBusiestTopics(hidden);
   if (!topics || topics.length === 0) return null;
 
   return (
@@ -136,10 +142,11 @@ export function BusiestTopics() {
       <h2 className="mb-3 text-xl font-bold">Busiest topics in the last 24 hours</h2>
       <ol>
         {topics.slice(0, 10).map(({ connection, topic, count }) => (
-          <li key={`${connection} ${topic}`} className="grid grid-cols-[1fr_auto] gap-x-4 border-t py-2.5 md:grid-cols-[9rem_minmax(0,1fr)_auto]">
-            <span className="order-last col-span-2 truncate text-muted md:order-none md:col-span-1">{connection}</span>
+          <li key={`${connection} ${topic}`} className="grid grid-cols-[1fr_auto] gap-x-4 border-t py-2.5 md:grid-cols-[9rem_minmax(0,1fr)_auto_auto] md:gap-x-6">
+            <span className="order-1 truncate text-muted md:order-none">{connection}</span>
             <span className="font-semibold" style={{ overflowWrap: 'anywhere' }}>{topic}</span>
-            <span>{plural(count, 'message')}</span>
+            <span className="text-right">{plural(count, 'message')}</span>
+            <span className="order-1 flex justify-end md:order-none md:min-w-40"><TopicActions connection={connection} topic={topic} /></span>
           </li>
         ))}
       </ol>
@@ -153,6 +160,8 @@ export function Messages({ connection, connections }: { connection: string; conn
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [live, setLive] = useState(true);
+  const [included, setIncluded] = useState(false);
+  const { hidden } = useTopics();
   const search = useDeferredValue(topic);
   const filters = {
     broker: connection || undefined,
@@ -161,6 +170,7 @@ export function Messages({ connection, connections }: { connection: string; conn
     from: from ? new Date(from).toISOString() : undefined,
     // The field has no seconds: include the whole minute
     to: to ? new Date(Date.parse(to) + 59_000).toISOString() : undefined,
+    without_hidden: included ? undefined : 1 as const,
   };
 
   return (
@@ -195,7 +205,8 @@ export function Messages({ connection, connections }: { connection: string; conn
               {live ? 'Pause updates' : 'Resume updates'}
             </button>
           </div>
-          <MessageList key={JSON.stringify(filters)} filters={{ ...filters, limit: 50 }} live={live} paged />
+          <HiddenTopics included={included} onInclude={setIncluded} />
+          <MessageList key={JSON.stringify([filters, hidden])} filters={{ ...filters, limit: 50 }} live={live} paged />
         </>
       )}
     </>

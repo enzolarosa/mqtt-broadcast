@@ -7,8 +7,10 @@ namespace enzolarosa\MqttBroadcast\Models;
 use enzolarosa\MqttBroadcast\Models\Concerns\HasExternalId;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
+ * @property Carbon $created_at
  * @property bool $published Sent by this application, instead of received
  */
 class MqttLogger extends Model

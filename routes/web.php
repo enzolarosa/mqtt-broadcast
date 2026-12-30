@@ -52,6 +52,20 @@ Route::prefix('api')->group(function () {
     Route::get('/topics', [enzolarosa\MqttBroadcast\Http\Controllers\MessageLogController::class, 'topics'])
         ->name('mqtt-broadcast.topics');
 
+    // Followed and hidden topics. A topic contains slashes, so it is not part of the path
+    Route::get('/followed-topics', [enzolarosa\MqttBroadcast\Http\Controllers\TopicController::class, 'followed'])
+        ->name('mqtt-broadcast.followed-topics.index');
+    Route::post('/followed-topics', [enzolarosa\MqttBroadcast\Http\Controllers\TopicController::class, 'follow'])
+        ->name('mqtt-broadcast.followed-topics.store');
+    Route::delete('/followed-topics', [enzolarosa\MqttBroadcast\Http\Controllers\TopicController::class, 'unfollow'])
+        ->name('mqtt-broadcast.followed-topics.destroy');
+    Route::get('/hidden-topics', [enzolarosa\MqttBroadcast\Http\Controllers\TopicController::class, 'hidden'])
+        ->name('mqtt-broadcast.hidden-topics.index');
+    Route::post('/hidden-topics', [enzolarosa\MqttBroadcast\Http\Controllers\TopicController::class, 'hide'])
+        ->name('mqtt-broadcast.hidden-topics.store');
+    Route::delete('/hidden-topics', [enzolarosa\MqttBroadcast\Http\Controllers\TopicController::class, 'show'])
+        ->name('mqtt-broadcast.hidden-topics.destroy');
+
     // Metrics for charts
     Route::get('/metrics/throughput', [enzolarosa\MqttBroadcast\Http\Controllers\MetricsController::class, 'throughput'])
         ->name('mqtt-broadcast.metrics.throughput');

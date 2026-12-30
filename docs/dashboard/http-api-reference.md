@@ -393,6 +393,7 @@ Returns received and published messages, newest first, with optional filtering. 
 | `topic` | string | — | Partial match (`LIKE %topic%`) |
 | `direction` | string | — | `received` or `published` |
 | `from`, `to` | date | — | Both included, for example `2026-12-30T10:00:00Z` |
+| `without_hidden` | bool | `0` | `1` leaves out the hidden topics |
 | `limit` | int | 30 | Max results (capped at 100) |
 | `cursor` | string | — | The `next_cursor` of the previous page, for older messages |
 
@@ -493,7 +494,7 @@ Returns full message detail with parsed content.
 **Route name:** `mqtt-broadcast.topics`
 **Controller:** `MessageLogController::topics()`
 
-Returns top 20 topics from the last 24 hours by message count.
+Returns top 20 topics from the last 24 hours by message count. `without_hidden=1` leaves out the hidden ones.
 
 **Response (200):**
 
@@ -511,6 +512,39 @@ Returns top 20 topics from the last 24 hours by message count.
 - Works with and without the message log
 - Each process counts at most 1000 topics per hour. Messages on more topics only count for the connection
 - Topics are counted by hour, so the oldest hour is left out unless it is complete
+
+---
+
+#### `GET /api/followed-topics`
+
+**Controller:** `TopicController::followed()`
+
+Returns the followed topics with their latest message, received or published. `message_preview` is `null` without the message log.
+
+```json
+{
+  "data": [
+    {
+      "connection": "default",
+      "topic": "sensors/temperature",
+      "message_preview": "{\"value\":22.5}",
+      "last_message_at": "2026-03-27T09:59:30+00:00"
+    }
+  ]
+}
+```
+
+`POST` and `DELETE` on the same address follow and unfollow the topic in the body or the query: `{"connection": "default", "topic": "sensors/temperature"}`. They return 201 and 204.
+
+---
+
+#### `GET /api/hidden-topics`
+
+**Controller:** `TopicController::hidden()`
+
+Returns the hidden filters, for example `{"data": ["devices/+/heartbeat"]}`. They apply to every connection, and only to requests with `without_hidden=1`.
+
+`POST` and `DELETE` on the same address hide and show the filter in the body or the query: `{"filter": "devices/+/heartbeat"}`. They return 201 and 204. A filter can contain `+` levels or end with `#`, but not both: that returns 422.
 
 ---
 

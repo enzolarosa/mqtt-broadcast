@@ -50,6 +50,13 @@ export interface TopicCount {
   count: number;
 }
 
+export interface FollowedTopic {
+  connection: string;
+  topic: string;
+  message_preview: string | null;
+  last_message_at: string | null;
+}
+
 export interface MessageLog {
   id: number;
   broker: string;
