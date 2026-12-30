@@ -15,6 +15,7 @@ export default {
         rule: 'var(--rule)',
         control: 'var(--control)',
         bar: 'var(--bar)',
+        accent: 'var(--accent)',
         trouble: 'var(--trouble)',
       },
       fontFamily: {
