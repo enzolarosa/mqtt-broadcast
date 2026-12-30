@@ -48,7 +48,7 @@ class MqttMessageJob implements ShouldQueue
         // with proper exception handling in the worker
 
         // Cache config values to avoid repeated calls in handle()
-        $this->cachedQos = $this->qos ?? config('mqtt-broadcast.connections.'.$this->broker.'.qos', 0);
+        $this->cachedQos = $this->qos ?? (int) config('mqtt-broadcast.connections.'.$this->broker.'.qos', 0);
         $this->cachedRetain = config('mqtt-broadcast.connections.'.$this->broker.'.retain', false);
 
         $queue = config('mqtt-broadcast.queue.name');

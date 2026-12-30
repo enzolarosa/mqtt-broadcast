@@ -554,7 +554,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
 
         // Get subscription configuration
         $prefix = $config['prefix'] ?? '';
-        $qos = $config['qos'] ?? 0;
+        $qos = (int) ($config['qos'] ?? 0);
 
         // Subscribe to all topics under prefix
         $topic = $prefix === '' ? '#' : $prefix.'#';

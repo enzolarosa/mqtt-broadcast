@@ -36,6 +36,16 @@ describe('MqttBroadcast Facade', function () {
         });
     });
 
+    it('accepts the qos of the connection as a string', function () {
+        config(['mqtt-broadcast.connections.default.qos' => '1']);
+
+        MqttBroadcast::publish('test/topic', 'message');
+
+        Queue::assertPushed(MqttMessageJob::class, function ($job) {
+            return $this->getProtectedProperty($job, 'cachedQos') === 1;
+        });
+    });
+
     it('dispatches job with custom qos', function () {
         MqttBroadcast::publish('test/topic', 'message', 'default', 2);
 

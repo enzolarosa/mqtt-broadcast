@@ -157,6 +157,21 @@ class BrokerSupervisorTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_connect_accepts_qos_from_the_environment_as_a_string(): void
+    {
+        config(['mqtt-broadcast.connections.mqtt-test' => ['prefix' => '', 'qos' => '1']]);
+
+        $this->clientFactory->shouldReceive('create')->once()->andReturn($this->mockClient);
+        $this->mockClient->shouldReceive('connect')->once();
+        $this->mockClient->shouldReceive('subscribe')->once()->withArgs(fn ($topic, $callback, $qos) => $qos === 1);
+        $this->mockClient->shouldReceive('loopOnce')->once();
+        $this->repository->shouldReceive('touch')->once();
+
+        $this->createSupervisor()->monitor();
+
+        $this->assertTrue(true);
+    }
+
     public function test_handle_message_dispatches_event(): void
     {
         config(['mqtt-broadcast.connections.mqtt-test' => ['prefix' => '', 'qos' => 0]]);

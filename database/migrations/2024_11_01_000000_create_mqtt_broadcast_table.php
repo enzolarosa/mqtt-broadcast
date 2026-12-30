@@ -10,16 +10,23 @@ return new class extends Migration
 {
     public function up()
     {
-        Schema::connection(config('mqtt-broadcast.logs.connection'))
-            ->create(config('mqtt-broadcast.logs.table', 'mqtt_loggers'), function (Blueprint $table) {
-                $table->id();
-                $table->uuid('external_id')->unique();
+        $schema = Schema::connection(config('mqtt-broadcast.logs.connection'));
+        $table = config('mqtt-broadcast.logs.table', 'mqtt_loggers');
 
-                $table->string('broker')->default('remote')->index();
-                $table->string('topic')->nullable();
-                $table->longText('message')->nullable();
+        // Applications that used version 1 created this table themselves
+        if ($schema->hasTable($table)) {
+            return;
+        }
 
-                $table->timestamps();
-            });
+        $schema->create($table, function (Blueprint $table) {
+            $table->id();
+            $table->uuid('external_id')->unique();
+
+            $table->string('broker')->default('remote')->index();
+            $table->string('topic')->nullable();
+            $table->longText('message')->nullable();
+
+            $table->timestamps();
+        });
     }
 };
