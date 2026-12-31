@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace enzolarosa\MqttBroadcast\Factories;
 
 use enzolarosa\MqttBroadcast\Exceptions\MqttBroadcastException;
+use enzolarosa\MqttBroadcast\Support\ConfirmingClient;
 use enzolarosa\MqttBroadcast\Support\MqttConnectionConfig;
 use Illuminate\Support\Str;
 use PhpMqtt\Client\ConnectionSettings;
@@ -52,7 +53,7 @@ class MqttClientFactory
         // Determine client ID: custom > config > UUID
         $clientId = $clientId ?? $config->clientId() ?? Str::uuid()->toString();
 
-        $mqtt = new MqttClient($config->host(), $config->port(), $clientId);
+        $mqtt = new ConfirmingClient($config->host(), $config->port(), $clientId);
 
         // Store connection settings for later use when connect() is called
         // Note: We don't call connect() here - the caller decides when to connect
