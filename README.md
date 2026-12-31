@@ -498,6 +498,20 @@ MqttBroadcast::publish('sensors/data', 'message', qos: 1);
 MqttBroadcast::publish('financial/transaction', 'message', qos: 2);
 ```
 
+### When the Queue Is Down
+
+A received message is confirmed to the broker only after your queued listeners are in the queue. While the queue cannot be reached, the messages wait in the process and are handed over once it is back. If the process stops before that, the broker sends QoS 1 and 2 messages again, provided that:
+
+- the connection has a fixed `clientId`, `clean_session` is off, and it does not share its messages between processes or servers
+- both the device and the connection use QoS 1 or 2
+
+Some things to know:
+
+- A message can arrive twice, for example when the process stops right after it reached the queue. Listeners should cope with that.
+- The broker limits how many messages it keeps for you. Mosquitto drops them above 1,000 (`max_queued_messages`).
+- Up to 10 MB of QoS 0 messages wait as well, but they are lost when the process stops.
+- An exception from a listener that does not use the queue is reported, and its message is not handled again. Use `ShouldQueue` for messages that must not get lost.
+
 ### Retained Messages
 
 ```php

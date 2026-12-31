@@ -10,11 +10,12 @@ use enzolarosa\MqttBroadcast\Contracts\Restartable;
 use enzolarosa\MqttBroadcast\Contracts\Terminable;
 use enzolarosa\MqttBroadcast\Factories\MqttClientFactory;
 use enzolarosa\MqttBroadcast\ListensForSignals;
-use enzolarosa\MqttBroadcast\MqttBroadcast;
 use enzolarosa\MqttBroadcast\Repositories\BrokerRepository;
 use enzolarosa\MqttBroadcast\Repositories\MessageCountRepository;
+use enzolarosa\MqttBroadcast\Support\ConfirmingClient;
 use enzolarosa\MqttBroadcast\Support\MemoryManager;
 use enzolarosa\MqttBroadcast\Support\MessageCounter;
+use enzolarosa\MqttBroadcast\Support\MessageInbox;
 use enzolarosa\MqttBroadcast\Support\MessageLog;
 use enzolarosa\MqttBroadcast\Support\ProcessIdentifier;
 use enzolarosa\MqttBroadcast\Support\TopicWatch;
@@ -68,6 +69,8 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
      * Seconds to listen in one pass. Zero returns as soon as nothing arrives.
      */
     protected float $listenFor = 0;
+
+    protected MessageInbox $inbox;
 
     protected MessageLog $log;
 
@@ -168,6 +171,7 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
             output: fn (string $type, string $message) => $this->output($type, "[$this->brokerName] $message"),
             onRestart: fn () => $this->restart()
         );
+        $this->inbox = new MessageInbox($this->connection);
         $this->log = new MessageLog;
         $this->watch = new TopicWatch($this->connection);
         $this->counter = new MessageCounter($this->connection, app(MessageCountRepository::class));
@@ -251,17 +255,27 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
         // At this point, client should be connected
         // Handle message processing and heartbeat
         try {
+            $this->releaseMessages();
             $this->receiveMessages($this->client);
-            $this->log->flush();
-            $this->watch->save();
-            $this->counter->save();
-            $this->heartbeat();
         } catch (Throwable $e) {
             // Operational error (not connection) - log and attempt reconnect
             $this->output('error', sprintf('[%d] %s', $e->getCode(), $e->getMessage()));
 
             // Mark client as disconnected to trigger reconnection
             $this->client = null;
+
+            return;
+        }
+
+        $this->log->flush();
+        $this->watch->save();
+        $this->counter->save();
+
+        try {
+            $this->heartbeat();
+        } catch (Throwable $e) {
+            // Messages can still be received while the database is down
+            $this->output('error', sprintf('[%d] %s', $e->getCode(), $e->getMessage()));
         }
     }
 
@@ -331,6 +345,12 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     public function terminate($status = 0): void
     {
         $this->working = false;
+
+        $this->inbox->release();
+
+        if ($this->inbox->count() > 0) {
+            $this->output('error', sprintf('Stopped with %d messages that the queue did not take', $this->inbox->count()));
+        }
 
         $this->disconnect();
 
@@ -572,9 +592,11 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
         // it confirms the subscription, and a subscription callback would miss them
         $this->client->registerMessageReceivedEventHandler(
             function (MqttClientContract $client, string $topic, string $message) {
-                $this->handleMessage($topic, $message);
+                $this->handleMessage($topic, $message, $client instanceof ConfirmingClient ? $client->holdConfirmation() : null);
             }
         );
+
+        $this->inbox->reconnected(resends: ! $connectionInfo['cleanSession']);
 
         $this->client->connect(
             $connectionInfo['settings'],
@@ -626,14 +648,11 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
     /**
      * Handle received MQTT message.
      *
-     * Processes incoming messages by dispatching MqttMessageReceived event
-     * through the MqttBroadcast facade. Exceptions are caught to prevent
-     * message processing errors from crashing the supervisor.
-     *
      * @param  string  $topic  The MQTT topic
      * @param  string  $message  The message payload
+     * @param  Closure|null  $confirm  Confirms the message to the broker
      */
-    protected function handleMessage(string $topic, string $message): void
+    protected function handleMessage(string $topic, string $message, ?Closure $confirm = null): void
     {
         $this->output('info', sprintf('📨 Message received on topic [%s] (%d bytes)', $topic, mb_strlen($message, '8bit')));
 
@@ -644,11 +663,24 @@ class BrokerSupervisor implements Pausable, Restartable, Terminable
             $this->log->add($this->connection, $topic, $message);
         }
 
-        try {
-            MqttBroadcast::received($topic, $message, $this->connection);
-        } catch (Throwable $e) {
-            report($e);
-            $this->output('error', $e->getMessage());
+        $holding = $this->inbox->count() > 0;
+        $this->inbox->receive($topic, $message, $confirm);
+
+        if (! $holding && $this->inbox->count() > 0) {
+            $this->output('error', 'The queue cannot be reached. Messages are kept until it is back');
+        }
+    }
+
+    protected function releaseMessages(): void
+    {
+        if ($this->inbox->count() === 0) {
+            return;
+        }
+
+        $this->inbox->release();
+
+        if ($this->inbox->count() === 0) {
+            $this->output('info', 'The queue is back, and has all messages');
         }
     }
 

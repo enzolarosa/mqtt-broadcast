@@ -194,3 +194,53 @@ test('processes share the messages, separate servers do not', function (array $c
     'servers that share' => [['shared' => true], 1],
     'servers that do not share' => [[], 2],
 ]);
+
+test('it keeps messages while the queue is down', function (int $qos) {
+    queueTheMessages();
+    ($supervisor = ($this->supervisor)())->monitor();
+
+    foreach (range(1, 30) as $number) {
+        MqttBroadcast::publishSync('test', "message {$number}", 'default', $qos);
+    }
+
+    foreach (range(1, 20) as $pass) {
+        $supervisor->monitor();
+    }
+
+    createJobsTable();
+    $deadline = microtime(true) + 5;
+    while (DB::table('jobs')->count() < 30 && microtime(true) < $deadline) {
+        $supervisor->monitor();
+    }
+    $supervisor->monitor();
+    $supervisor->terminate();
+
+    expect(queuedMessages())->toBe(array_map(fn (int $number) => "message {$number}", range(1, 30)));
+})->with([0, 1, 2]);
+
+test('the broker sends a message again when the process dies before it is in the queue', function (int $qos) {
+    queueTheMessages();
+    ($supervisor = ($this->supervisor)())->monitor();
+    MqttBroadcast::publishSync('test', 'smoke', 'default', $qos);
+    monitorUntilReceived($this, $supervisor, 1);
+
+    // Dies without a goodbye
+    unset($supervisor);
+    gc_collect_cycles();
+    createJobsTable();
+
+    $supervisor = ($this->supervisor)();
+    $deadline = microtime(true) + 5;
+    while (DB::table('jobs')->count() === 0 && microtime(true) < $deadline) {
+        $supervisor->monitor();
+    }
+    $supervisor->monitor();
+    $supervisor->terminate();
+
+    // Confirmed now
+    ($supervisor = ($this->supervisor)())->monitor();
+    $supervisor->monitor();
+    $supervisor->terminate();
+
+    expect(queuedMessages())->toBe(['smoke']);
+})->with([1, 2]);
